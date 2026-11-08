@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {shallowEqual} from 'react-redux';
 import {TestKeyState} from 'src/types/types';
 import {getDarkenedColor} from 'src/utils/color-math';
+import {isArrowKey} from 'src/utils/key';
 import {CSSVarObject} from 'src/utils/keyboard-rendering';
 import styled from 'styled-components';
 import {Keycap2DTooltip} from '../../inputs/tooltip';
@@ -65,8 +66,8 @@ const paintKeycapLabel = (
   canvas.style.height = `${canvasHeight}px`;
 
   context.scale(dpi, dpi);
-  const fontFamily =
-    'Montserrat, Arial Rounded MT, Arial Rounded MT Bold, Arial';
+  // C02 Dolch legends: Archivo 600. Symbola draws the arrows Archivo lacks.
+  const fontFamily = 'Archivo, Symbola, Arial';
   // Margins from face edge to where text is drawn
   const topLabelMargin = {x: 4, y: 4};
   const bottomLabelMargin = {x: 4, y: 4};
@@ -85,11 +86,11 @@ const paintKeycapLabel = (
   context.fillStyle = legendColor;
   if (label === undefined) {
   } else if (label.topLabel && label.bottomLabel) {
-    let fontSize = 16;
+    let fontSize = 12;
     let fontHeight = 0.75 * fontSize;
     let topLabelOffset = label.offset[0] * fontHeight;
     let bottomLabelOffset = label.offset[1] * fontHeight;
-    context.font = `bold ${fontSize}px ${fontFamily}`;
+    context.font = `600 ${fontSize}px ${fontFamily}`;
     context.fillText(
       label.topLabel,
       topLabelMargin.x,
@@ -101,24 +102,24 @@ const paintKeycapLabel = (
       canvasHeight - bottomLabelMargin.y - bottomLabelOffset,
     );
   } else if (label.centerLabel) {
-    let fontSize = 13 * label.size;
+    let fontSize = 9.5 * label.size;
     let fontHeight = 0.75 * fontSize;
     let faceMidLeftY = canvasHeight / 2;
-    context.font = `bold ${fontSize}px ${fontFamily}`;
-    context.fillText(
-      label.label,
-      centerLabelMargin.x,
-      faceMidLeftY + 0.5 * fontHeight,
-    );
+    context.font = `600 ${fontSize}px ${fontFamily}`;
+    // Arrows sit in the middle of the cap, as in C02.
+    const x = isArrowKey(label.label)
+      ? (canvasWidth - context.measureText(label.label).width) / 2
+      : centerLabelMargin.x;
+    context.fillText(label.label, x, faceMidLeftY + 0.5 * fontHeight);
     // return if label would have overflowed so that we know to show tooltip
     return (
       context.measureText(label.centerLabel).width >
       canvasWidth - centerLabelMargin.x
     );
   } else if (typeof label.label === 'string') {
-    let fontSize = 22;
+    let fontSize = 16;
     let fontHeight = 0.75 * fontSize;
-    context.font = `bold ${fontSize}px ${fontFamily}`;
+    context.font = `600 ${fontSize}px ${fontFamily}`;
     context.fillText(
       label.label,
       singleLabelMargin.x,
@@ -181,6 +182,12 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     skipFontCheck,
     idx,
   } = props;
+  // Keys without a Dolch look (VIA's per-key colour painter) are drawn in their colour pair.
+  const look = props.look ?? {
+    top: color.c,
+    skirt: getDarkenedColor(color.c, 0.8),
+    legend: color.t,
+  };
   const macroData = label && getMacroData(label);
   const [overflowsTexture, setOverflowsTexture] = useState(false);
   // Hold state for hovered and clicked events
@@ -192,8 +199,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
       canvasRef.current &&
       color &&
       label &&
-      // Updated to check for 'Montserrat' instead of 'Fira Sans'
-      (document.fonts.check('bold 16px "Montserrat"', label.label) ||
+      (document.fonts.check('600 16px "Archivo"', label.label) ||
         skipFontCheck)
     ) {
       // Only render label if it is available
@@ -201,7 +207,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
         canvasRef.current,
         textureWidth,
         textureHeight,
-        color.t,
+        look.legend,
         label,
       );
       setOverflowsTexture(!!doesOverflow);
@@ -214,6 +220,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     scale[1],
     color && color.t,
     color && color.c,
+    look.legend,
     shouldRotate,
   ]);
   useEffect(redraw, [
@@ -221,6 +228,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     skipFontCheck,
     color && color.c,
     color && color.t,
+    look.legend,
   ]);
 
   useEffect(() => {
@@ -379,9 +387,9 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
               : selected
               ? '.75s infinite alternate select-glow'
               : '',
-            background: getDarkenedColor(props.color.c, 0.8),
+            background: look.skirt,
             transform: `perspective(100px) translateZ(${keycapZ}px)`,
-            borderRadius: 3,
+            borderRadius: 2,
             width:
               textureWidth * CSSVarObject.keyXPos - CSSVarObject.keyXSpacing,
             height:
@@ -398,8 +406,9 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
           ) : null}
           <CanvasContainer
             style={{
-              borderRadius: 4,
-              background: props.color.c,
+              borderRadius: 2,
+              background: look.top,
+              boxShadow: 'inset 0 0 0 0.5px rgb(255 255 255 / 5%)',
               height: '100%',
             }}
           >
@@ -418,12 +427,19 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
   );
 }, shallowEqual);
 
+// The cap's skirt. C02's shading, plus a little light from the board in the theme colour
+// (--key-glow, set by KeyGroup): a glow in the gaps, a lit rim and light on the lower skirt.
 const GlowContainer = styled.div<{$selected: boolean}>`
   box-sizing: border-box;
-  padding: 2px 6px 10px 6px;
+  padding: 3px 6px 9px 6px;
   transition: transform 0.2s ease-out;
-  box-shadow: inset -1px -1px 0 rgb(0 0 0 / 20%),
-    inset 1px 1px 0 rgb(255 255 255 / 20%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%),
+    inset 0 -5px 6px -2px color-mix(in srgb, var(--key-glow) 45%, transparent),
+    inset 0 0 4px color-mix(in srgb, var(--key-glow) 22%, transparent),
+    inset 0 -3px 2px rgb(0 0 0 / 30%),
+    0 0 0 0.75px color-mix(in srgb, var(--key-glow) 40%, transparent),
+    0 0 6px color-mix(in srgb, var(--key-glow) 25%, transparent),
+    0 2px 3px rgb(8 6 16 / 55%);
   animation: ${(p) =>
     p.$selected ? '.75s infinite alternate select-glow' : 'initial'};
   &:hover {

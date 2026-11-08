@@ -3,6 +3,23 @@
 Current handover: **2 November 2026 (Australia/Sydney)**. This is the VIA fork
 for configuring the physical Toffee Module, not the customer shopfront.
 
+**2 November, later — fixed theme lighting and C02 Dolch keycaps (local, uncommitted on
+`dolch-keycaps`).**
+
+- **Fixed lighting.** The Halo background, zone tabs and sliders are always the theme's accent
+  colour (`themeColour`, `#7800f5`) and no longer follow the board's lighting.
+- **Keycaps.** The 2D board's keycaps are C02 Dolch Doubleshot · Archivo
+  (`src/utils/toffee_studio/dolch-keycaps.ts`):
+  - lavender Esc and Enter;
+  - render-style legends by keycode (⇧ Shift, ← Backspace, ↵ Enter, ⇥ Tab, Control, Alt, Win);
+  - a blank Space bar;
+  - a little theme-coloured light on each cap.
+- **Unchanged.** `case.png` and the board's sizing.
+- **Checks.** 139 offline tests, the Debug-off script, the build and the browser runs pass, with
+  simulated hardware only.
+- **Rollback.** Tag `pre-dolch-keycaps-2026-11-02` (`2bee3dc`).
+- [Details](../AUTORESEARCH/01-11-2026%20Halo%20Stage%20Configurator/README.md#part-c-fixed-theme-lighting-and-c02-dolch-keycaps-2-nov).
+
 **2 November — the firmware updater stays public.** `/toffee-firmware/` and
 `/toffee-firmware/?recovery=1` work without `?debug=1`, and **Firmware Update** stays in
 everyone's sidebar. Its static entry and release downloads ship in every build. It still

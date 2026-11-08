@@ -1,3 +1,4 @@
+import type {KeycapLook} from 'src/utils/toffee_studio/dolch-keycaps';
 import {ThreeEvent} from '@react-three/fiber';
 import {VIADefinitionV2, VIADefinitionV3, VIAKey} from '@the-via/reader';
 import {TestKeyState} from 'src/types/types';
@@ -92,6 +93,7 @@ export type KeycapSharedProps<T> = {
 
 export type TwoStringKeycapProps = {
   clipPath: null | string;
+  look?: KeycapLook;
 } & KeycapSharedProps<React.MouseEvent<Element, MouseEvent>>;
 
 export type ThreeFiberKeycapProps = {

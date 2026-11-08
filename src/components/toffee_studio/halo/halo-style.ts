@@ -1,6 +1,6 @@
 // Shared look for the Halo Stage UI (01 Halo Stage, 17 Oct prototypes): slightly frosted glass,
 // violet-to-lavender edges and Montserrat on a near-black ground.
-import {css, keyframes} from 'styled-components';
+import {css} from 'styled-components';
 
 export const HALO = {
   text: '#f3efff',
@@ -41,16 +41,3 @@ export const focusRing = css`
     outline-offset: 2px;
   }
 `;
-
-const breathe = keyframes`0%, 100% {opacity: 1} 50% {opacity: 0.2}`;
-const hueTurn = keyframes`to {filter: hue-rotate(360deg)}`;
-const flicker = keyframes`
-  0%, 100% {opacity: 1} 18% {opacity: 0.5} 34% {opacity: 0.95} 58% {opacity: 0.35} 78% {opacity: 0.85}
-`;
-// A hint of each effect's motion. It is not a per-LED simulation.
-export const motion = {
-  none: css``,
-  breathe: css`animation: ${breathe} 3.4s ease-in-out infinite;`,
-  cycle: css`animation: ${hueTurn} 9s linear infinite;`,
-  flicker: css`animation: ${flicker} 2.2s ease-in-out infinite;`,
-};

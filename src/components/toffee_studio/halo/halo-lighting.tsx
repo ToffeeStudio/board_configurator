@@ -4,13 +4,14 @@ import {CSSProperties, useEffect} from 'react';
 import styled from 'styled-components';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKeyboardAPI} from 'src/store/devicesSlice';
+import {getSelectedTheme} from 'src/store/settingsSlice';
 import {
   getToffeeLighting, LightingTab, LightingZone, loadToffeeLighting, selectLightingTab, updateLightingZone,
 } from 'src/store/toffeeLightingSlice';
 import {DEBUG_ENABLED} from 'src/config/debug';
 import type {KeyboardAPI} from 'src/utils/keyboard-api';
 import {BADGE_EFFECTS, FRONT_EFFECTS, REAR_EFFECTS} from 'src/utils/toffee_studio/lighting-effects';
-import {zoneLook} from 'src/utils/toffee_studio/lighting-look';
+import {themeColour} from 'src/utils/color-math';
 import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
 import {eyebrow, focusRing, glass, glowEdge, HALO} from './halo-style';
@@ -57,8 +58,8 @@ const Tab = styled.button<{$on: boolean}>`
     bottom: 0;
     height: 2px;
     border-radius: 2px;
-    background: color-mix(in srgb, #fff 35%, var(--zone));
-    box-shadow: 0 0 10px var(--zone), 0 0 3px var(--zone);
+    background: color-mix(in srgb, #fff 35%, var(--glow));
+    box-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow);
   }
 `;
 
@@ -66,32 +67,29 @@ const Dot = styled.span`
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--zone);
-  box-shadow: 0 0 8px var(--zone);
+  background: var(--glow);
+  box-shadow: 0 0 8px var(--glow);
 `;
 
-/** Zone tabs; they sit in the page header on the Lighting page. */
+/** Zone tabs; they sit in the page header on the Lighting page. They glow in the theme colour. */
 export function LightingZoneTabs() {
   const dispatch = useAppDispatch();
-  const {tab, zones} = useAppSelector(getToffeeLighting);
+  const {tab} = useAppSelector(getToffeeLighting);
+  const colour = themeColour(useAppSelector(getSelectedTheme));
   return (
-    <Tabs aria-label="Lighting zones">
-      {TABS.filter((item) => DEBUG_ENABLED || !item.debugOnly).map((item) => {
-        const zone = item.id === 'per-key' ? 'front' : item.id;
-        return (
-          <Tab
-            key={item.id}
-            type="button"
-            $on={item.id === tab}
-            aria-current={item.id === tab ? 'page' : undefined}
-            style={{'--zone': zoneLook(zone, zones?.[zone]).colour} as CSSProperties}
-            onClick={() => dispatch(selectLightingTab(item.id))}
-          >
-            <Dot />
-            {item.label}
-          </Tab>
-        );
-      })}
+    <Tabs aria-label="Lighting zones" style={{'--glow': colour} as CSSProperties}>
+      {TABS.filter((item) => DEBUG_ENABLED || !item.debugOnly).map((item) => (
+        <Tab
+          key={item.id}
+          type="button"
+          $on={item.id === tab}
+          aria-current={item.id === tab ? 'page' : undefined}
+          onClick={() => dispatch(selectLightingTab(item.id))}
+        >
+          <Dot />
+          {item.label}
+        </Tab>
+      ))}
     </Tabs>
   );
 }
@@ -173,7 +171,7 @@ const Range = styled.input`
   &::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 4px;
-    background: linear-gradient(90deg, var(--zone) 0, var(--zone) var(--pct), ${HALO.line} var(--pct));
+    background: linear-gradient(90deg, var(--glow) 0, var(--glow) var(--pct), ${HALO.line} var(--pct));
   }
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -182,8 +180,8 @@ const Range = styled.input`
     margin-top: -8px;
     border-radius: 50%;
     background: #020112;
-    border: 1.5px solid color-mix(in srgb, #fff 35%, var(--zone));
-    box-shadow: 0 0 12px var(--zone);
+    border: 1.5px solid color-mix(in srgb, #fff 35%, var(--glow));
+    box-shadow: 0 0 12px var(--glow);
   }
   &::-moz-range-track {
     height: 4px;
@@ -193,14 +191,14 @@ const Range = styled.input`
   &::-moz-range-progress {
     height: 4px;
     border-radius: 4px;
-    background: var(--zone);
+    background: var(--glow);
   }
   &::-moz-range-thumb {
     width: 18px;
     height: 18px;
     border-radius: 50%;
     background: #020112;
-    border: 1.5px solid var(--zone);
+    border: 1.5px solid var(--glow);
   }
 `;
 
@@ -227,7 +225,7 @@ function Slider({label, name, value, colour, onChange}: {
         min={0}
         max={255}
         value={value}
-        style={{'--zone': colour, '--pct': `${(value / 255) * 100}%`} as CSSProperties}
+        style={{'--glow': colour, '--pct': `${(value / 255) * 100}%`} as CSSProperties}
         onChange={(event) => onChange(Number(event.target.value))}
       />
     </label>
@@ -239,7 +237,7 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
   const {capabilities, zones} = useAppSelector(getToffeeLighting);
   const state = zones![zone];
   const name = NAMES[zone];
-  const colour = zoneLook(zone, state).colour;
+  const colour = themeColour(useAppSelector(getSelectedTheme));
   const animated = zone !== 'badge' || capabilities!.version === 3;
   const effects = zone === 'rear' ? REAR_EFFECTS
     : zone === 'front' ? FRONT_EFFECTS.slice(0, capabilities!.frontEffects) : BADGE_EFFECTS;

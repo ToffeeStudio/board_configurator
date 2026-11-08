@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
-import chroma from 'chroma-js';
 const [dependencies, base, report, screenshot] = process.argv.slice(2);
 if (!dependencies || !base || !report || !screenshot) throw new Error('Required: DEPENDENCIES LOCAL_URL NEW_REPORT SCREENSHOT');
 assert.equal(new URL(base).hostname, '127.0.0.1');
@@ -76,11 +75,18 @@ try {
   await page.getByRole('button', {name: 'Debug: current budget'}).waitFor();
   await brightness(180);
   await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 66);
-  // Emulated underglow: hue 190, saturation 255.
-  const underglow = 'rgb(' + chroma.hsv(190 / 255 * 360, 1, 1).rgb().join(', ') + ')';
-  await page.waitForFunction((colour: string) =>
-    getComputedStyle(document.querySelector('[data-zone=rear] span')!).backgroundColor === colour, underglow);
-  check('Lighting page shows the board (66 keys) and reads the emulated underglow, which the ambient light takes; Per-Key LED and the power panel show in Debug; URL keeps ?debug=1');
+  // Fixed theme purple, not the emulated underglow's cyan-blue.
+  const ambient = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-zone]')].map((blob) => getComputedStyle(blob).backgroundColor));
+  assert.deepEqual(ambient, ['rgb(120, 0, 245)', 'rgb(120, 0, 245)', 'rgb(120, 0, 245)']);
+  // C02 Dolch caps: lavender faces on the physical Esc and Enter only, and the theme glow.
+  const faces = await page.evaluate(() => [...document.querySelectorAll('canvas')]
+    .map((canvas) => getComputedStyle(canvas.parentElement!).backgroundImage));
+  assert.equal(faces.filter((face) => face.includes('rgb(161, 148, 228)')).length, 2);
+  assert.equal(faces.filter((face) => face.includes('rgb(43, 41, 64)')).length, faces.length - 2);
+  assert.equal(await page.evaluate(() =>
+    getComputedStyle(document.querySelector('canvas')!).getPropertyValue('--key-glow').trim()), '#7800f5');
+  check('Lighting page shows the board (66 Dolch keys, lavender Esc and Enter, theme glow) and reads the emulated underglow; the background stays theme purple; Per-Key LED and the power panel show in Debug; URL keeps ?debug=1');
 
   await page.locator('input[aria-label="Underglow brightness"]').evaluate((input: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '61');

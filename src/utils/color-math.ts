@@ -1,4 +1,8 @@
-import {THEMES} from 'src/utils/themes';
+import chroma from 'chroma-js';
+import {THEMES, Theme} from 'src/utils/themes';
+
+// The theme's accent colour, opaque. The Halo UI's fixed light colour and the keycap glow.
+export const themeColour = (theme: Pick<Theme, 'accent'>) => chroma(theme.accent.c).alpha(1).hex();
 
 export const updateCSSVariables = (themeName: keyof typeof THEMES) => {
   const selectedTheme = THEMES[themeName] || THEMES['OLIVIA_DARK'];

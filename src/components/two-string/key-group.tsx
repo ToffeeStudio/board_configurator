@@ -5,12 +5,13 @@ import {getSelectedKey} from 'src/store/keymapSlice';
 import {getExpressions} from 'src/store/macrosSlice';
 import {getSelectedTheme} from 'src/store/settingsSlice';
 import {KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
-import {getRGB} from 'src/utils/color-math';
+import {getRGB, themeColour} from 'src/utils/color-math';
 import {
   calculateKeyboardFrameDimensions,
   CSSVarObject,
   getComboKeyProps,
 } from 'src/utils/keyboard-rendering';
+import {dolchLabel, dolchLook} from 'src/utils/toffee_studio/dolch-keycaps';
 import {useSkipFontCheck} from 'src/utils/use-skip-font-check';
 import styled from 'styled-components';
 import {Color} from 'three';
@@ -68,7 +69,9 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
     props.onKeycapPointerOver,
   ]);
   const labels = useMemo(() => {
-    return getLabels(props, macroExpressions, basicKeyToByte, byteToKey);
+    return getLabels(props, macroExpressions, basicKeyToByte, byteToKey).map(
+      (label, i) => dolchLabel(label, props.matrixKeycodes[i], basicKeyToByte),
+    );
   }, [keys, props.matrixKeycodes, macros, props.definition]);
   const {width, height} = calculateKeyboardFrameDimensions(keys);
   const elems = useMemo(() => {
@@ -85,6 +88,8 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
             labels,
             skipFontCheck,
           )}
+          // VIA's per-key colour painter keeps its painted colours.
+          look={props.keyColors ? undefined : dolchLook(k)}
         />
       );
     });
@@ -102,7 +107,12 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
     <KeyGroupContainer
       height={height}
       width={width}
-      style={{pointerEvents: props.selectable ? 'all' : 'none'}}
+      style={
+        {
+          pointerEvents: props.selectable ? 'all' : 'none',
+          '--key-glow': themeColour(selectedTheme),
+        } as React.CSSProperties
+      }
     >
       {elems}
     </KeyGroupContainer>

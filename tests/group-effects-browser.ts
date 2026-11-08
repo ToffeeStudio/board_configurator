@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {open} from 'node:fs/promises';
 import path from 'node:path';
-import chroma from 'chroma-js';
 import {FRONT_EFFECTS, BADGE_EFFECTS, REAR_EFFECTS} from '../src/utils/toffee_studio/lighting-effects';
 const [dependencies,base,reportPath,screenshotPath] = process.argv.slice(2);
 if (!dependencies || !base || !reportPath || !screenshotPath) throw new Error('Required: DEPENDENCIES LOCAL_URL NEW_REPORT SCREENSHOT');
@@ -27,7 +26,6 @@ const choose = async (group:string,label:string)=>{
   await tab(group);
   await effects(group).getByRole('button',{name:label,exact:true}).click();
 };
-const rgb = (hex:string)=>'rgb('+chroma(hex).rgb().join(', ')+')';
 try {
   await page.route('https://**/*',(route:any)=>route.abort());
   const url = new URL('/tests/group-effects-fixture.html',base).href;
@@ -77,10 +75,10 @@ try {
   const box = (await wheel.boundingBox())!;
   await page.mouse.click(box.x+box.width/2,box.y+2); // top edge: red, full saturation
   await page.waitForFunction(()=>{const r=(window as any).groupFixture.rear;return r[3]===0&&r[4]>=245;});
-  const rear = (await snapshot()).rear;
-  const expected = rgb(chroma.hsv(rear[3]/255*360,rear[4]/255,1).hex());
-  await page.waitForFunction(colour=>getComputedStyle(document.querySelector('[data-zone=rear] span')!).backgroundColor===colour,expected);
-  check('Underglow swatch, wheel keys and wheel pointer send hue/saturation; the ambient light follows');
+  // The background, tabs and sliders keep the theme purple (#7800f5) whatever the zone colour.
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('[data-zone=rear]')!).backgroundColor),'rgb(120, 0, 245)');
+  assert.equal(await page.getByRole('navigation',{name:'Lighting zones'}).evaluate((el:HTMLElement)=>el.style.getPropertyValue('--glow')),'#7800f5');
+  check('Underglow swatch, wheel keys and wheel pointer send hue/saturation; the background and tabs stay theme purple');
 
   await page.getByRole('button',{name:'Reload menus'}).click();
   await effects('Underglow').waitFor();

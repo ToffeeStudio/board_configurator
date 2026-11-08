@@ -7,7 +7,7 @@ import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { isElectron } from './utils/running-context';
 import { getSelectedTheme } from './store/settingsSlice';
 import { getLoadProgress } from './store/keymapSlice';
-import { getConnectedDevices, getSelectedConnectedDevice, getSelectedKeyboardAPI, getSupportedIds, setForceAuthorize } from './store/devicesSlice';
+import { getConnectedDevices, getSelectedKeyboardAPI, getSupportedIds, setForceAuthorize } from './store/devicesSlice';
 import {UnconnectedGlobalMenu} from './components/menus/global';
 import {Route, useLocation} from 'wouter';
 import {DEBUG_ENABLED, MEASUREMENT_PATH, KEY_TESTER_PATH} from './config/debug';
@@ -26,12 +26,8 @@ import {reloadConnectedDevices} from './store/devicesThunks';
 import {ConnectEmulatedBoardButton} from './components/toffee_studio/emulated-board';
 import {HaloAmbient} from './components/toffee_studio/halo/halo-ambient';
 import {HaloHeader} from './components/toffee_studio/halo/halo-header';
-import {loadToffeeLighting, resetToffeeLighting} from './store/toffeeLightingSlice';
-import {TARGET_PRODUCT_ID, TARGET_VENDOR_ID} from './config';
-import {getVendorProductId} from './utils/hid-keyboards';
+import {resetToffeeLighting} from './store/toffeeLightingSlice';
 import styled from 'styled-components';
-
-const MODULE_ID = getVendorProductId(TARGET_VENDOR_ID, TARGET_PRODUCT_ID);
 
 const GlobalStyle = createGlobalStyle`
   *:focus {
@@ -135,19 +131,12 @@ export default () => {
   const loadProgress = useAppSelector(getLoadProgress);
   const showLoader = (!selectedDefinition || loadProgress !== 1) && !debugRoute;
 
-  // A Module's lighting tints the Halo background on every page; a new board starts from nothing.
-  // Other boards don't answer Toffee commands, so they are never sent any.
+  // A new board starts with no lighting state; the Lighting page reads it when it opens.
   const dispatch = useAppDispatch();
   const keyboard = useAppSelector(getSelectedKeyboardAPI);
-  const device = useAppSelector(getSelectedConnectedDevice);
-  const isModule = !!device && device.vendorProductId === MODULE_ID;
-  const boardReady = !!selectedDefinition && loadProgress === 1;
   useEffect(() => {
     dispatch(resetToffeeLighting());
   }, [keyboard, dispatch]);
-  useEffect(() => {
-    if (keyboard && isModule && boardReady) dispatch(loadToffeeLighting(keyboard));
-  }, [keyboard, isModule, boardReady, dispatch]);
 
   const RouteComponents = useMemo(
     () =>
