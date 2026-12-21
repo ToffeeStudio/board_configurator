@@ -1,3 +1,5 @@
+import {usbStep} from '../../utils/toffee_studio/usb-step';
+
 // RP2040 ROM transport, hardware-verified on 12 October 2026. Protocol: pico-sdk
 // picotool/picoboot_connection.c. No filesystem access or native USB bridge.
 export const FLASH_BASE = 0x10000000;
@@ -21,14 +23,6 @@ export type BrowserUSB = {
   getDevices(): Promise<PicobootDevice[]>;
 };
 export type Progress = (done: number, total: number) => void;
-export async function usbStep<T>(operation: Promise<T>, name: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  try {
-    return await Promise.race([operation, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`USB ${name} timed out. Reconnect before recovery.`)), 8000);
-    })]);
-  } finally {clearTimeout(timer!);}
-}
 export function uf2Payload(uf2: Uint8Array) {
   // Caller must validate the complete sequential UF2 and its SHA-256 first.
   const payload = new Uint8Array(uf2.length / 2);

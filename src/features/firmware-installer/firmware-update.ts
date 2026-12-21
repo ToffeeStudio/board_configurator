@@ -1,6 +1,7 @@
 import {CommandID, ToffeeHIDDevice, ToffeeLightingAPI} from '../../utils/toffee_studio/hid';
 import {isEmulatedBoardConnected, isEmulatedDevice} from '../../utils/toffee_studio/emulated-board';
-import {usbStep} from './picoboot';
+import {availableModules, ModuleConnection, selectModule} from '../../utils/toffee_studio/module-via';
+export {MODULE_FILTER} from '../../utils/toffee_studio/module-via';
 
 export type FirmwareChoice = {
   id: string; name: string; description: string; file: string; sha256: string;
@@ -8,7 +9,6 @@ export type FirmwareChoice = {
   lightingProtocol: number;
 };
 export type ViaSettings = {layers: number; keymap: string; macros: string; layout: string};
-export const MODULE_FILTER = {vendorId: 0x1067, productId: 0x626d, usagePage: 0xff60, usage: 0x61};
 const requireRealModule = () => {
   if (isEmulatedBoardConnected()) throw new Error('Firmware updates need a real Module. Disconnect the emulated board first.');
 };
@@ -47,58 +47,18 @@ export async function fetchFirmware(choice: FirmwareChoice) {
 }
 export async function chooseModule(): Promise<HIDDevice> {
   requireRealModule();
-  const selected = await navigator.hid.requestDevice({filters: [MODULE_FILTER]});
-  const modules = await grantedModules();
-  if (selected.length !== 1 || modules.length !== 1 || modules[0] !== selected[0])
-    throw new Error('Connect exactly one Module and select its raw HID interface.');
-  if (!selected[0].opened) await usbStep(selected[0].open(), 'keyboard open');
-  return selected[0];
+  return selectModule();
 }
 export async function grantedModules(): Promise<HIDDevice[]> {
   requireRealModule();
-  return (await navigator.hid.getDevices()).filter(d =>
-    d.vendorId === MODULE_FILTER.vendorId && d.productId === MODULE_FILTER.productId &&
-    d.collections.some(c => c.usagePage === MODULE_FILTER.usagePage && c.usage === MODULE_FILTER.usage));
+  return availableModules();
 }
 
-// Dedicated page only: never share this reader with VIA's normal polling loop.
-export class FirmwareConnection {
-  private busy = false;
-  private failed = false;
-  constructor(readonly device: HIDDevice) {
+export class FirmwareConnection extends ModuleConnection {
+  constructor(device: HIDDevice) {
+    super(device);
     requireRealModule();
     if (isEmulatedDevice(device)) throw new Error('Firmware updates need a real Module, not the emulated board.');
-  }
-  async via(code: number, payload = new Uint8Array()): Promise<Uint8Array> {
-    if (this.busy || this.failed) throw new Error('Reconnect before starting another firmware operation.');
-    this.busy = true;
-    const packet = new Uint8Array(32); packet[0] = code; packet.set(payload, 1);
-    let timer: ReturnType<typeof setTimeout>;
-    let listener: (event: HIDInputReportEvent) => void;
-    const deadline = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('VIA timed out. Close other board tabs and reconnect.')), 2000);
-    });
-    const response = new Promise<Uint8Array>((resolve) => {
-      listener = event => {
-        if (event.device !== this.device || event.data.byteLength !== 32) return;
-        const bytes = new Uint8Array(event.data.buffer, event.data.byteOffset, 32);
-        if (bytes[26] === 0xa5 || bytes[0] !== code) return;
-        // Match buffer offsets/counts and keyboard-value IDs as well as opcode.
-        const echoed = [0x12, 0x13, 0x0e, 0x0f].includes(code) ? 3 : [2, 3].includes(code) ? 1 : 0;
-        if (bytes.slice(1, 1 + echoed).some((b, i) => b !== payload[i])) return;
-        resolve(bytes.slice());
-      };
-      this.device.addEventListener('inputreport', listener);
-    });
-    try {
-      // Observe response rejection immediately, including a hung sendReport.
-      return await Promise.race([Promise.all([this.device.sendReport(0, packet), response]).then(results => results[1]), deadline]);
-    } catch (error) {
-      this.failed = true;
-      throw error;
-    } finally {
-      clearTimeout(timer!); this.device.removeEventListener('inputreport', listener!); this.busy = false;
-    }
   }
   private async buffer(code: number, size: number) {
     const bytes = new Uint8Array(size);

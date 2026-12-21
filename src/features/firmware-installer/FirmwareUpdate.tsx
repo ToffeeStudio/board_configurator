@@ -5,7 +5,8 @@ import {chooseModule, fetchFirmware, grantedModules, FirmwareChoice, FirmwareCon
 import {chooseBootloader, flashBrowserFirmware, grantedBootloader} from './firmware-webusb';
 import {FirmwareRecovery, readRecoveries, recoveryHash, saveRecovery} from './firmware-recovery';
 import {requireInstallerTarget} from './desktop-target';
-import {BrowserUSB, FLASH_BASE, PicobootDevice, usbStep} from './picoboot';
+import {BrowserUSB, FLASH_BASE, PicobootDevice} from './picoboot';
+import {usbStep} from '../../utils/toffee_studio/usb-step';
 
 const Page = styled.main`
   box-sizing: border-box; position: fixed; inset: 0; overflow: auto; z-index: 40;

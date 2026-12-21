@@ -1,5 +1,13 @@
 # Toffee board configurator
 
+[Factory key test](https://board-configurator.onrender.com/factory-test/) runs on
+desktop Chrome and Edge. Connect one flashed Module and test the 66 switches
+individually, including Fn. A switch counts after release. Reset clears the
+current run and unplugging clears the result. The standalone entry at
+`factory-test/index.html` only queries VIA version and matrix state. It uses
+the same Module USB transport as the installer. Run `bun test tests/factory-test.test.ts`
+for the factory layout and simulated USB checks.
+
 See [desktop setup and tests](electron/README.md) for the Electron preview.
 
 For the Windows firmware updater, see [Toffee Module Windows Setup](tools/windows-winusb-setup/README.md).

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 mock.module('../src/config/debug', () => ({DEBUG_ENABLED: false, FIRMWARE_PATH: '/toffee-firmware', MEASUREMENT_PATH: '/toffee-debug', KEY_TESTER_PATH: '/test'}));
-Object.assign(globalThis, {location: {search: ''}});
+Object.assign(globalThis, {window: {}, location: {search: ''}});
 const {FirmwareUpdate} = await import('../src/features/firmware-installer/FirmwareUpdate');
 const {grantedBootloader} = await import('../src/features/firmware-installer/firmware-webusb');
 const {firmwarePageEntry} = await import('../scripts/firmware-page-entry');

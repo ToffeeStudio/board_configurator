@@ -2,7 +2,6 @@ import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {splitVendorChunkPlugin} from 'vite';
-import {createHtmlPlugin} from 'vite-plugin-html';
 import fs from 'fs';
 import {debugFirmwareAssets} from './scripts/debug-firmware-assets';
 import {firmwarePageEntry} from './scripts/firmware-page-entry';
@@ -15,15 +14,17 @@ export default defineConfig({
     debugFirmwareAssets(),
     firmwarePageEntry(),
     react(),
-    createHtmlPlugin({
-      inject: {
-        data: {
-          hash,
-        },
+    {
+      name: 'definition-hash',
+      transformIndexHtml: {
+        enforce: 'pre',
+        transform: html => html.replace('<%-hash%>', hash),
       },
-    }),
+    },
     splitVendorChunkPlugin(),
   ],
+  // A separate entry keeps the factory station independent of the configurator and its external fonts.
+  build: {rollupOptions: {input: ['index.html', 'factory-test/index.html']}},
   assetsInclude: ['**/*.glb'],
   envDir: '.',
   server: {open: true},
