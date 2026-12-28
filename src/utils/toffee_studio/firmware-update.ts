@@ -1,4 +1,4 @@
-import {CommandID, ToffeeHIDDevice, ToffeeLightingAPI} from './hid';
+import {CommandID, PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from './hid';
 import {isEmulatedBoardConnected, isEmulatedDevice} from './emulated-board';
 import {usbStep} from './picoboot';
 
@@ -150,9 +150,7 @@ export class FirmwareConnection {
       })]);
     } finally {clearTimeout(timer!); this.failed = true;}
   }
-  async verify(choice: FirmwareChoice) {
-    const hid = new ToffeeHIDDevice(this.device);
-    const power = await new ToffeeLightingAPI(hid).getPowerStatus();
+  private checkPowerProfile(choice: FirmwareChoice, power: PowerStatus) {
     const usbProfileMatches = choice.profile === 17 && power.boardLimitMa === 485 ||
       choice.profile === 15 && power.boardLimitMa === 450; // Earlier USB recovery records.
     if (power.modelRevision !== choice.profile || power.manualMeasurement !== (choice.mode === 'manual') ||
@@ -163,25 +161,40 @@ export class FirmwareConnection {
         (choice.id === 'usb-500ma' && (!usbProfileMatches || !power.configured ||
           power.baseMa !== 75 || power.marginMa !== 0)))
       throw new Error('Connected firmware does not match the selected profile/mode. No backup written.');
+  }
+  private async uptime() {
+    const reply = await this.via(2, new Uint8Array([1]));
+    return new DataView(reply.buffer, reply.byteOffset).getUint32(2);
+  }
+  async verify(choice: FirmwareChoice) {
+    const hid = new ToffeeHIDDevice(this.device);
+    const lighting = new ToffeeLightingAPI(hid);
+    this.checkPowerProfile(choice, await lighting.getPowerStatus());
     if (choice.testBuild !== null) {
       const [status, data] = await hid.executeCommand(0x86 as CommandID);
       if (status !== 0 || new DataView(data.buffer, data.byteOffset).getUint32(8, true) !== choice.testBuild)
         throw new Error('Wrong manual test build. No backup written.');
     }
-    const capabilities = await new ToffeeLightingAPI(hid).getCapabilities();
+    const capabilities = await lighting.getCapabilities();
     if (capabilities.version !== choice.lightingProtocol)
       throw new Error('Connected firmware does not match the selected lighting protocol. No backup written.');
     if (choice.qmkUnderglow && !capabilities.qmkUnderglow)
       throw new Error('Connected firmware does not support all 43 underglow options. No backup written.');
-    const start = Date.now(); let previous = -1;
-    do {
-      const reply = await this.via(2, new Uint8Array([1]));
-      const uptime = new DataView(reply.buffer).getUint32(2);
+    // Startup is reported by the LED driver, even when all saved lighting is off.
+    let previous = await this.uptime();
+    const deadline = performance.now() + 5000;
+    while (performance.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const power = await lighting.getPowerStatus();
+      this.checkPowerProfile(choice, power);
+      const uptime = await this.uptime();
       if (uptime <= previous) throw new Error('Board restarted during verification.');
       previous = uptime;
-      if (Date.now() - start >= 15000) break;
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    } while (true);
-    console.info('Firmware updater: expected mode/profile and 15-second uptime verified.');
+      if (power.usbConfigured && power.frameValid && !power.startupActive && power.startupPermille === 1000) {
+        console.info('Firmware updater: profile, lighting startup and increasing uptime verified.');
+        return;
+      }
+    }
+    throw new Error('Lighting startup did not finish. Reconnect to verify before restoring settings.');
   }
 }

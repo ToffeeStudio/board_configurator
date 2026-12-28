@@ -36,7 +36,10 @@ try {
   for (const mode of ['normal', 'manual', 'current-unlimited', 'usb-500ma']) {
     await ready(); await page.getByLabel('Firmware version').selectOption(mode);
     assert.equal(await page.evaluate(() => (window as any).firmwareFixture.packets.length), 0);
-    await page.evaluate((mode: string) => {(window as any).updaterFixture.usbGranted = mode !== 'manual';}, mode);
+    await page.evaluate((mode: string) => {
+      (window as any).updaterFixture.usbGranted = mode !== 'manual';
+      if (mode === 'usb-500ma') (window as any).firmwareFixture.startupPermille = 500;
+    }, mode);
     await page.getByRole('button', {name: 'Update firmware', exact: true}).click();
     if (mode === 'manual') {
       const button = page.getByRole('button', {name: 'Allow bootloader access', exact: true});
@@ -44,7 +47,18 @@ try {
       assert.equal(await page.evaluate(() => (window as any).usbFixture.packets.length), 0);
       await button.click();
     }
-    await page.getByRole('status').filter({hasText: 'Update complete.'}).waitFor();
+    if (mode === 'usb-500ma') {
+      await page.waitForFunction(() => (window as any).firmwareFixture.packets
+        .filter((p: number[]) => p[0] === 9 && p[1] === 0x88).length >= 2);
+      assert.equal(await page.evaluate(() => {
+        const board = (window as any).firmwareFixture;
+        const untouched = board.keymap.every((v: number) => v === 0);
+        board.startupPermille = 1000;
+        return untouched;
+      }), true);
+      check('A partial fade holds VIA restoration until the board reports startup complete');
+    }
+    await page.getByRole('status').filter({hasText: 'Update complete.'}).waitFor({timeout: mode === 'usb-500ma' ? 8000 : 30000});
     const choice = manifest.find((v: any) => v.id === mode);
     const bytes = new Uint8Array(await (await fetch(new URL('/firmware-downloads/' + choice.file, base))).arrayBuffer());
     const payload = uf2Payload(bytes);

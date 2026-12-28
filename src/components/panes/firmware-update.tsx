@@ -105,7 +105,7 @@ export function FirmwareUpdate() {
     if (!device.opened) await usbStep(device.open(), 'keyboard open');
     const next = new FirmwareConnection(device);
     try {
-      setMessage('Checking firmware mode and 15 seconds of stable uptime…');
+      setMessage('Checking firmware and waiting for lighting startup…');
       await next.verify(saved.choice);
       if (saved.settings) {
         setMessage('Restoring and checking your VIA keymap, macros and layout…');

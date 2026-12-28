@@ -196,30 +196,65 @@ def wait_for_module(location):
     raise ValueError("Copy finished, but both Module keyboard and raw HID interfaces did not return.")
 
 
-def verify_stability(device):
-    if via_command(device, 0x01)[1:3] != b"\x00\x0c":
+def packaged_profile(firmware, digest):
+    # Standalone development UF2s have no release catalogue.
+    manifest = firmware.with_name("manifest.json")
+    if not manifest.is_file():
+        return None
+    for choice in json.loads(manifest.read_text()):
+        if choice["file"] == firmware.name and choice["sha256"] != digest:
+            raise ValueError("Firmware image does not match its packaged hash.")
+        if choice["sha256"] == digest:
+            return choice["profile"]
+    return None
+
+
+def startup_status(device):
+    # Read-only Module power status, correlated by command and packet ID.
+    tag = bytes([0x88]) + os.urandom(4)
+    device.write(bytes([0, 9]) + tag + bytes(PACKET_SIZE - 6))
+    reply = device.read(PACKET_SIZE, timeout=2000)
+    if len(reply) != PACKET_SIZE or reply[0] != 0 or reply[26:] != bytes([0xA5]) + tag:
+        raise ValueError("Invalid Module power status reply.")
+    version, flags, profile = struct.unpack_from("<BBH", reply, 1)
+    startup = struct.unpack_from("<H", reply, 21)[0]
+    if version not in (1, 2) or not flags & 1 or not profile or startup > 1000:
+        raise ValueError("Invalid Module power profile or startup status.")
+    usb_configured, fading, frame_valid = flags & 4, flags & 8, flags & 16
+    return profile, bool(usb_configured and frame_valid and not fading and startup == 1000)
+
+
+def verify_stability(device, expected_profile):
+    if via_command(device, 0x01)[1:3] != bytes([0, 12]):
         raise ValueError("Unexpected VIA protocol version.")
+    deadline = time.monotonic() + 5
     previous = -1
-    for sample in range(16):
+    while time.monotonic() < deadline:
         if list(usb.core.find(find_all=True, idVendor=0x2E8A, idProduct=0x0003)):
             raise ValueError("An RP2 bootloader is still present after flashing.")
-        response = via_command(device, 0x02, b"\x01")
+        profile, ready = startup_status(device)
+        if expected_profile is not None and profile != expected_profile:
+            raise ValueError("Unexpected power profile. No settings restored.")
+        expected_profile = profile
+        response = via_command(device, 0x02, bytes([1]))
         if response[1] != 1:
             raise ValueError("Invalid VIA uptime reply.")
         uptime = int.from_bytes(response[2:6], "big")
         if uptime <= previous:
-            raise ValueError("Keyboard rebooted during the stability check.")
+            raise ValueError("Keyboard rebooted during verification.")
+        if ready and previous >= 0:
+            print(f"Profile {profile} ready, keyboard responding at {uptime}ms uptime.", flush=True)
+            return
         previous = uptime
-        if sample % 5 == 0:
-            print(f"Keyboard responding: uptime {uptime}ms.", flush=True)
-        if sample < 15:
-            time.sleep(1)
+        time.sleep(0.1)
+    raise ValueError("Lighting startup did not finish. No settings restored.")
 
 
 def flash_module(firmware, drive, serial, location, recovery_dir, start_mode, settings_backup, check):
     if sys.platform != "darwin" or drive.parent != Path("/Volumes"):
         raise ValueError("Provide the macOS bootloader drive directly beneath /Volumes.")
     digest = validate_uf2(firmware)
+    expected_profile = packaged_profile(firmware, digest)
     print(f"Validated {firmware.name}; SHA256 {digest}", flush=True)
     if start_mode == "bootloader":
         if settings_backup is None:
@@ -285,10 +320,11 @@ def flash_module(firmware, drive, serial, location, recovery_dir, start_mode, se
         report["stage"] = "checking_keyboard"
         device_info = wait_for_module(location)
         with hid.Device(path=device_info["path"]) as device:
+            verify_stability(device, expected_profile)
+            report["stage"] = "restoring_settings"
             restore_settings(device, saved)
-            verify_stability(device)
         report["stage"] = "usb_verified"
-        print("UF2 copied; keyboard and VIA responsive for 15 seconds; saved keymap/macros verified.", flush=True)
+        print("UF2 copied. Lighting startup, VIA response and saved settings verified.", flush=True)
         print("Confirm physical typing and startup lighting. USB checks do not verify those or read back the entire flash.", flush=True)
     except Exception as error:
         report["error"] = str(error)

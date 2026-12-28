@@ -39,6 +39,12 @@ Other preferences, layers and macros are preserved. Escape on startup
 retains the existing EEPROM reset and bootloader entry. Interrupted
 flashing may require separate bootloader recovery.
 
+After reboot, both updaters check that USB is ready, the lighting startup
+sequence has finished and the keyboard's uptime is advancing. Settings
+restoration waits for these checks. A stalled startup times out after five
+seconds. The measurement build stays dark. This quick check cannot rule out
+a later restart.
+
 Browser:
 Use desktop Chrome/Edge with WebHID and WebUSB on HTTPS or localhost. Choose a
 version and press Update firmware. Approve Module and RP2 Boot when prompted.
@@ -77,15 +83,17 @@ the same physical connection. If identity is unknown, use manual UF2 copying
 with only the intended RP2 connected rather than inventing values.
 
 The updater archives the selected candidate and private VIA settings before
-booting, validates UF2, copies once, then verifies VIA settings and 15s uptime.
+booting, validates UF2 and copies once. Keep manifest.json alongside these
+images so the updater can check the image hash and expected power profile.
+It restores VIA settings after startup and reads them back.
 No full-flash readback/attestation is provided. Normal lighting/overrides remain
 in on-board storage; the VIA JSON covers only keymap, macros and layout.
 Never publish private backups: macros may contain personal text.
 On a copy failure STOP: don't loop/retry writes blindly. Keep the recovery copy.
 
 The included manifest.json lists the SHA-256 digest for each UF2.
-The source checkpoint for all images and Python tools is
-3e8a9e7c4d79f2830fc5da3c706dd0d8d2b23bd8 on the local screenless-pcb branch
+The source checkpoint for the Python tools and unchanged firmware is
+290806e6237faf822cb1c894348c69d0c159b085 on the local screenless-pcb branch
 of https://github.com/ToffeeStudio/qmk_firmware. This checkpoint must be
 available to recipients before distributing binaries. The GPL license is
 included. Private backups and settings are excluded.
@@ -94,7 +102,7 @@ Clone the complete repository, including its pinned submodules:
   git clone --recursive https://github.com/ToffeeStudio/qmk_firmware.git
   cd qmk_firmware
 Check out the corresponding commit above, then initialise its exact submodules:
-  git checkout 3e8a9e7c4d79f2830fc5da3c706dd0d8d2b23bd8
+  git checkout 290806e6237faf822cb1c894348c69d0c159b085
   git submodule update --init --recursive
 Install QMK's build dependencies as described in docs/getting_started_build_tools.md.
 These commands build only; they do not flash or change a connected board:

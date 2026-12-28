@@ -70,7 +70,7 @@ async function verify(device: HIDDevice) {
   evidence.after = await new ToffeeLightingAPI(new ToffeeHIDDevice(device)).getPowerStatus();
   await device.close();
   button('reconnect').disabled = true;
-  log('verified', 'Expected normal profile/mode,15s uptime,VIA restored/read back. Not flash readback or physical typing.');
+  log('verified', 'Verified normal profile, startup and VIA settings. Flash readback and typing remain unchecked.');
 }
 button('write').onclick = async () => {
   if (attempted) throw new Error('Single write only.');

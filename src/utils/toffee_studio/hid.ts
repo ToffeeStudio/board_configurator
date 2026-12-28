@@ -279,12 +279,16 @@ export class ToffeeLightingAPI {
       limitPermille: view.getUint16(18, true), startupPermille: view.getUint16(20, true), ledBudgetMa: view.getUint16(22, true),
     };
     const budget = value.configured ? Math.max(0, value.boardLimitMa - value.baseMa - value.marginMa) : 0;
+    // The first USB reply can precede the LED driver's first frame. Its counters are still zero.
+    const beforeFirstFrame = !value.frameValid && value.frame === 0 && value.startupActive &&
+      value.startupPermille === 0 && value.requestedLedMa === 0 && value.effectiveLedMa === 0 && value.limitPermille === 0;
     if (value.limitPermille > 1000 || value.startupPermille > 1000 || value.ledBudgetMa !== budget ||
         (!value.manualMeasurement && !value.currentUnlimited && value.effectiveLedMa > budget) || value.effectiveLedMa > value.requestedLedMa ||
-        (value.currentUnlimited && (!(
+        (value.currentUnlimited && !(
           [10, 12].includes(value.modelRevision) && value.frontBadgeMax === 200 ||
-          value.modelRevision === 14 && value.frontBadgeMax === 190) || value.limited || value.limitPermille !== 1000)) ||
-        (value.manualMeasurement && (!value.configured || value.modelRevision < 0x8000 || value.limited || value.limitPermille !== 1000)))
+          value.modelRevision === 14 && value.frontBadgeMax === 190)) ||
+        (value.manualMeasurement && (!value.configured || value.modelRevision < 0x8000)) ||
+        ((value.currentUnlimited || value.manualMeasurement) && (value.limited || (!beforeFirstFrame && value.limitPermille !== 1000))))
       throw new Error('Inconsistent current telemetry; no budget reading accepted.');
     return value;
   }

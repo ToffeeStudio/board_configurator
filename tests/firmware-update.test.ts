@@ -53,6 +53,58 @@ test('only explicit boot action sends a single native-equivalent boot packet', a
   expect(device.packets.at(-1)).toEqual([9, 0x79, ...Array(30).fill(0)]);
   expect(device.booted).toBe(true);
 });
+test('all four builds finish verification promptly when startup is already complete', async () => {
+  for (const choice of manifest) {
+    const device = new FirmwareFakeDevice();
+    device.profile = choice.profile; device.mode = choice.mode;
+    if (choice.id === 'usb-500ma') device.boardLimitMa = 485;
+    await connection(device).verify(choice);
+    expect(device.packets.filter(p => p[0] === 2 && p[1] === 1)).toHaveLength(2);
+    expect(device.packets.some(p => [3, 0x13, 0x0f].includes(p[0]))).toBe(false);
+  }
+}, 3000);
+test('waits for USB, a valid LED frame and the completed fade before VIA restoration', async () => {
+  const device = new FirmwareFakeDevice(), c = connection(device), saved = await c.readSettings();
+  device.keymap.fill(0);
+  const send = device.sendReport.bind(device);
+  let samples = 0;
+  device.sendReport = async (id, packet) => {
+    if (packet[0] === 9 && packet[1] === 0x88) {
+      samples++;
+      device.usbConfigured = samples !== 2;
+      device.frameValid = samples !== 3;
+      device.startupPermille = samples === 1 ? 0 : samples === 4 ? 800 : 1000;
+    }
+    if (packet[0] === 0x13) expect(samples).toBe(5);
+    await send(id, packet);
+  };
+  await c.verify(manifest[0]);
+  expect(samples).toBe(5);
+  await c.restoreSettings(saved);
+  expect(await c.readSettings()).toEqual(saved);
+});
+test('dark-start and unlimited builds can reconnect before the first LED frame', async () => {
+  for (const choice of manifest.filter(entry => entry.mode !== 'normal')) {
+    const device = new FirmwareFakeDevice();
+    device.mode = choice.mode; device.profile = choice.profile;
+    device.frameValid = false; device.startupPermille = 0;
+    const send = device.sendReport.bind(device);
+    device.sendReport = async (id, packet) => {
+      await send(id, packet);
+      if (packet[0] === 9 && packet[1] === 0x88) {
+        device.frameValid = true; device.startupPermille = 1000;
+      }
+    };
+    await connection(device).verify(choice);
+    expect(device.packets.filter(p => p[0] === 9 && p[1] === 0x88)).toHaveLength(2);
+  }
+});
+test('a stalled startup fails without a write even when VIA remains responsive', async () => {
+  const device = new FirmwareFakeDevice();
+  device.startupPermille = 999;
+  await expect(connection(device).verify(manifest[0])).rejects.toThrow('startup did not finish');
+  expect(device.packets.some(p => [3, 0x13, 0x0f].includes(p[0]))).toBe(false);
+}, 8000);
 test('profile or mode mismatch prevents verification/restoration', async () => {
   for (const entry of manifest.slice(1)) {
     const device = new FirmwareFakeDevice();

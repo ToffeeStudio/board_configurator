@@ -68,7 +68,7 @@ async function verify(device:HIDDevice){
   if(!device.opened)await device.open();connection=new FirmwareConnection(device);
   log('application-verifying');await connection.verify(choice);await connection.restoreSettings(saved);
   evidence.after=await new ToffeeLightingAPI(new ToffeeHIDDevice(device)).getPowerStatus();
-  await device.close();button('reconnect').disabled=true;log('application-verified','Profile9,15s uptime,VIA unchanged/restored/read back.');
+  await device.close();button('reconnect').disabled=true;log('application-verified','Verified profile 9, startup and VIA settings.');
 }
 button('write').onclick=async()=>{
   if(writeAttempted)throw new Error('Single write only');writeAttempted=true;button('write').disabled=true;
