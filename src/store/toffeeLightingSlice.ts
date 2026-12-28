@@ -20,6 +20,7 @@ type ToffeeLightingSliceState = {
   error: string | null;
   capabilities: LightingCapabilities | null;
   zones: LightingZones | null;
+  projectedRear?: boolean;
 };
 
 const initialState: ToffeeLightingSliceState = {
@@ -43,7 +44,10 @@ const toffeeLightingSlice = createSlice({
     loaded: (state, action: PayloadAction<{capabilities: LightingCapabilities; zones: LightingZones}>) => {
       state.status = 'ready';
       state.capabilities = action.payload.capabilities;
-      state.zones = action.payload.zones;
+      const {zones, capabilities} = action.payload;
+      const maximum = capabilities.limits?.rear ?? 255;
+      state.projectedRear = zones.rear.brightness > maximum;
+      state.zones = state.projectedRear ? {...zones, rear: {...zones.rear, brightness: maximum}} : zones;
     },
     failed: (state, action: PayloadAction<string>) => {
       state.status = 'error';
@@ -51,6 +55,7 @@ const toffeeLightingSlice = createSlice({
     },
     zoneChanged: (state, action: PayloadAction<{zone: LightingZone; value: LightingState}>) => {
       state.zones![action.payload.zone] = action.payload.value;
+      state.projectedRear = false;
     },
   },
 });
@@ -112,10 +117,27 @@ function writeZone(api: ToffeeLightingAPI, capabilities: LightingCapabilities, z
 
 export const updateLightingZone = (keyboard: KeyboardAPI, zone: LightingZone,
   change: Partial<LightingState>): AppThunk => (dispatch, getState) => {
-  const {capabilities, zones} = getToffeeLighting(getState());
+  const {capabilities, zones, projectedRear} = getToffeeLighting(getState());
   const value = {...zones![zone], ...change};
   dispatch(zoneChanged({zone, value}));
-  writeZone(toffeeLightingApi(keyboard), capabilities!, zone, change, value).catch((error: Error) => {
+  const api = toffeeLightingApi(keyboard);
+  const edited = getToffeeLighting(getState()).zones!;
+  const current = () => getSelectedKeyboardAPI(getState()) === keyboard && getToffeeLighting(getState()).zones === edited;
+  // Keep the displayed level when the first edit frees power. Never write on connection.
+  const write = () => writeZone(api, capabilities!, zone, change, value);
+  const pending = projectedRear && !(zone === 'rear' && change.brightness !== undefined)
+    ? Promise.all([api.setBrightness(edited.rear.brightness), write()]) : write();
+  pending.then(async () => {
+    // Coalesce quick edits and use the keyboard's own peak calculation.
+    if (!capabilities!.limits || !current()) return;
+    const next = await api.getCapabilities();
+    if (!current()) return;
+    if (!next.limits) throw new Error('Keyboard stopped reporting its brightness limits.');
+    const brightness = Math.min(edited.rear.brightness, next.limits.rear);
+    const rear = {...edited.rear, brightness};
+    dispatch(loaded({capabilities: next, zones: {...edited, rear}}));
+    if (brightness < edited.rear.brightness) await api.setBrightness(brightness);
+  }).catch((error: Error) => {
     console.error(`Lighting: ${zone} update failed.`, error);
     if (getSelectedKeyboardAPI(getState()) === keyboard) dispatch(failed(error.message));
   });

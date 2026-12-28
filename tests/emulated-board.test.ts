@@ -43,7 +43,11 @@ test('Toffee lighting replies pass the app’s own validation and keep what was 
     expect((await api.getLightingState()).effect).toBe(id);
   }
   const power = await api.getPowerStatus();
-  expect(power.frontBadgeMax).toBe(190);
+  expect(power.frontMax).toBe(30);
+  expect(power.badgeMax).toBe(36);
+  expect(power.boardLimitMa).toBe(485);
+  expect(power.ledBudgetMa).toBe(410);
+  expect(capabilities.limits?.rear).toBeLessThan(255);
   expect(power.limited).toBe(false);
   await api.setAnimation(4); await api.setSpeed(33); await api.setBrightness(77); await api.setColor(10, 20);
   expect(await api.getLightingState()).toEqual({effect: 4, speed: 33, brightness: 77, hue: 10, saturation: 20});

@@ -51,6 +51,17 @@ export type EmulatedState = {
   keylights: number[];   // VIA rgb_matrix channel 3: brightness, effect, speed, hue, saturation
 };
 
+// Solid/peak approximation for the offline board. Real boards report this
+// limit from their own renderer and calibrated power profile.
+function emulatedLimit({front, badge, rear}: EmulatedState) {
+  const keys = front[0] ? Math.floor(front[2] * 30 / 255) : 0;
+  const stone = badge[0] ? Math.floor(badge[1] * 36 / 255) : 0;
+  const spare = 410 * 255000 - keys * 66 * 32331 - stone * 16 * 34071;
+  if (rear[0] === 10) return 255;
+  const demand = 22 * (38994 - rear[4] / 255 * 12869);
+  return Math.min(255, Math.floor(spare / demand));
+}
+
 export function defaultEmulatedState(): EmulatedState {
   const keymap = Array(LAYERS * ROWS * COLS).fill(0);
   for (const [position, code] of Object.entries(DEFAULT_LAYER)) {
@@ -113,7 +124,7 @@ export function emulatedReply(state: EmulatedState, report: Uint8Array, now = 0)
     reply[26] = 0xa5; reply[27] = code; reply.set(p.slice(2, 6), 28);
     const data = (bytes: number[]) => reply.set(bytes, 1);
     switch (code) {
-      case 0x85: data([3, 66, 22, 16, LED_COUNT, FRONT_EFFECTS.length, BADGE_EFFECTS.length, QMK_UNDERGLOW.length]); break;
+      case 0x85: data([3, 66, 22, 16, LED_COUNT, FRONT_EFFECTS.length, BADGE_EFFECTS.length, QMK_UNDERGLOW.length, 30, 36, emulatedLimit(state)]); break;
       case 0x76: data([...state.rear, QMK_UNDERGLOW.length]); break;
       case 0x71:
         if (a[0] >= REAR_COUNT) {reply[0] = 0xef; break;}
@@ -134,13 +145,13 @@ export function emulatedReply(state: EmulatedState, report: Uint8Array, now = 0)
         if (a[0] >= LED_COUNT) reply[0] = 0xef; else {state.leds[a[0]] = a[1]; changed = true;}
         break;
       case 0x88: {
-        // Current telemetry, schema 2: a normal, configured board well inside its budget.
+        // Current telemetry, schema 3 with independent caps and a simulated USB budget.
         const d = new Uint8Array(25), v = new DataView(d.buffer);
-        d[0] = 2; d[1] = 1 | 4 | 16;
-        v.setUint16(2, 9, true); v.setUint16(4, now & 0xffff, true); v.setUint16(6, 20, true);
-        v.setUint16(8, 940, true); v.setUint16(10, 103, true); v.setUint16(12, 0, true);
-        v.setUint16(14, 412, true); v.setUint16(16, 412, true); v.setUint16(18, 1000, true);
-        v.setUint16(20, 1000, true); v.setUint16(22, 837, true); d[24] = 190;
+        d[0] = 3; d[1] = 1 | 4 | 16;
+        v.setUint16(2, 18, true); v.setUint16(4, now & 0xffff, true); v.setUint16(6, 20, true);
+        v.setUint16(8, 485, true); v.setUint16(10, 75, true); v.setUint16(12, 0, true);
+        v.setUint16(14, 412, true); v.setUint16(16, 300, true); v.setUint16(18, 1000, true);
+        v.setUint16(20, 1000, true); d.set([30, 36, 1], 22);
         reply.set(d, 1);
         break;
       }

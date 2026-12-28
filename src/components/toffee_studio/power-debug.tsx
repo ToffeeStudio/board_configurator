@@ -125,13 +125,16 @@ function PowerDebugContent({device}: {device: HIDDevice | null}) {
           {!fresh ? <p role="status">No fresh output estimate. Waiting for a configured USB connection and a recent LED frame.</p>
             : <>
               <div style={{display: 'flex', flexWrap: 'wrap', gap: '12px 28px', margin: '10px 0'}}>
-                <span>Requested LEDs{status.frontBadgeMax !== null ? ' (before output rescaling)' : ''}: <b data-testid="power-requested">{status.requestedLedMa} mA</b></span>
+                <span>Requested LEDs{status.frontBadgeMax !== null || status.frontMax !== undefined ? ' (before output rescaling)' : ''}: <b data-testid="power-requested">{status.requestedLedMa} mA</b></span>
                 <span>{unlimited ? 'Output LEDs' : 'Limited LEDs'}: <b data-testid="power-effective">{status.effectiveLedMa} mA</b></span>
                 <span>Estimated board total: <b>{status.baseMa + status.effectiveLedMa} mA</b></span>
                 <span>{unlimited ? 'Reference LED allowance (not enforced)' : 'LED budget'}: <b>{status.configured ? `${status.ledBudgetMa} mA` : 'Not set'}</b></span>
                 <span>Budget used: <b data-testid="power-usage">{usage === null ? 'Unavailable' : `${usage}%`}</b></span>
-                <span>Limiter: <b>{unlimited ? 'DISABLED' : `${((1000 - status.limitPermille) / 10).toFixed(1)}% dimming`}</b></span>
+                <span>{status.frontMax ? 'Underglow limiter' : 'Limiter'}: <b>{unlimited ? 'DISABLED' : `${((1000 - status.limitPermille) / 10).toFixed(1)}% dimming`}</b></span>
               </div>
+              {status.frontMax !== undefined && <p data-testid="power-output-caps" style={{margin: '6px 0', fontSize: 12}}>
+                Firmware output range: front 0–{status.frontMax}/255 · rear 0–255/255 · badge 0–{status.badgeMax}/255.
+              </p>}
               {status.frontBadgeMax !== null && <p data-testid="power-output-caps" style={{margin: '6px 0', fontSize: 12}}>
                 Firmware output range: front 0–{status.frontBadgeMax}/255 · rear 0–255/255 · badge 0–{status.frontBadgeMax}/255.
                 {' '}Front/badge RGB is rescaled before current limiting; slider and saved values stay 0–255.

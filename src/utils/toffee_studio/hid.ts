@@ -235,8 +235,9 @@ export class ToffeeFileSystemAPI {
 export type LightingState = {effect: number; speed: number; brightness: number; hue: number; saturation: number};
 export type BadgeState = {enabled: boolean; brightness: number; hue: number; saturation: number};
 export type BadgeAnimationState = BadgeState & {effect: number; speed: number};
-export type LightingCapabilities = {version: number; frontEffects: number; badgeEffects: number; qmkUnderglow: boolean};
+export type LightingCapabilities = {version: number; frontEffects: number; badgeEffects: number; qmkUnderglow: boolean; limits?: {front: number; badge: number; rear: number}};
 export type PowerStatus = {
+  frontMax?: number; badgeMax?: number;
   frontBadgeMax: number | null; // v2 firmware output rescaling; v1 does not report it.
   manualMeasurement: boolean;
   currentUnlimited: boolean;
@@ -264,11 +265,15 @@ export class ToffeeLightingAPI {
       throw new Error('Debug current telemetry is unavailable in this firmware. A budget-enabled firmware update is required.');
     if (status !== ReturnCode.SUCCESS)
       throw new Error(`Board rejected current telemetry (status 0x${status.toString(16)}).`);
-    if (data.length !== 25 || ![1, 2].includes(data[0]) || (data[1] & ~127) ||
+    if (data.length !== 25 || ![1, 2, 3].includes(data[0]) || (data[1] & ~127) ||
         (data[0] === 1 && (data[24] !== 0 || (data[1] & 64))) || (data[0] === 2 && (data[1] & 32)))
       throw new Error('Unsupported or malformed current telemetry.');
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const split = data[0] === 3;
+    if (split && (data[22] !== 30 || data[23] !== 36 || data[24] !== 1 || (data[1] & 32)))
+      throw new Error('Unsupported brightness limits in current telemetry.');
     const value: PowerStatus = {
+      ...(split && {frontMax: data[22], badgeMax: data[23]}),
       frontBadgeMax: data[0] === 2 ? data[24] : null,
       manualMeasurement: Boolean(data[1] & 32),
       currentUnlimited: Boolean(data[1] & 64),
@@ -277,9 +282,10 @@ export class ToffeeLightingAPI {
       modelRevision: view.getUint16(2, true), frame: view.getUint16(4, true), ageMs: view.getUint16(6, true),
       boardLimitMa: view.getUint16(8, true), baseMa: view.getUint16(10, true), marginMa: view.getUint16(12, true),
       requestedLedMa: view.getUint16(14, true), effectiveLedMa: view.getUint16(16, true),
-      limitPermille: view.getUint16(18, true), startupPermille: view.getUint16(20, true), ledBudgetMa: view.getUint16(22, true),
+      limitPermille: view.getUint16(18, true), startupPermille: view.getUint16(20, true), ledBudgetMa: split ? 0 : view.getUint16(22, true),
     };
     const budget = value.configured ? Math.max(0, value.boardLimitMa - value.baseMa - value.marginMa) : 0;
+    if (split) value.ledBudgetMa = budget;
     // The first USB reply can precede the LED driver's first frame. Its counters are still zero.
     const beforeFirstFrame = !value.frameValid && value.frame === 0 && value.startupActive &&
       value.startupPermille === 0 && value.requestedLedMa === 0 && value.effectiveLedMa === 0 && value.limitPermille === 0;
@@ -287,7 +293,8 @@ export class ToffeeLightingAPI {
         (!value.manualMeasurement && !value.currentUnlimited && value.effectiveLedMa > budget) || value.effectiveLedMa > value.requestedLedMa ||
         (value.currentUnlimited && !(
           [10, 12].includes(value.modelRevision) && value.frontBadgeMax === 200 ||
-          value.modelRevision === 14 && value.frontBadgeMax === 190)) ||
+          value.modelRevision === 14 && value.frontBadgeMax === 190 ||
+          value.modelRevision === 20 && split)) ||
         (value.manualMeasurement && (!value.configured || value.modelRevision < 0x8000)) ||
         ((value.currentUnlimited || value.manualMeasurement) && (value.limited || (!beforeFirstFrame && value.limitPermille !== 1000))))
       throw new Error('Inconsistent current telemetry; no budget reading accepted.');
@@ -350,7 +357,10 @@ export class ToffeeLightingAPI {
     }
     if (data[7] !== 0 && data[7] !== QMK_UNDERGLOW.length)
       throw new Error('Unknown Module RGBLight menu.');
-    return {version: data[0], frontEffects: data[5], badgeEffects: data[0] === 2 ? 2 : data[6],
+    if (data[8] && (data[8] !== 30 || data[9] !== 36 || !data[10]))
+      throw new Error('Unsupported lighting limits.');
+    const limits = data[8] ? {front: data[8], badge: data[9], rear: data[10]} : undefined;
+    return {...(limits && {limits}), version: data[0], frontEffects: data[5], badgeEffects: data[0] === 2 ? 2 : data[6],
       qmkUnderglow: data[7] === QMK_UNDERGLOW.length};
   }
   public async getFrontState(): Promise<LightingState> {

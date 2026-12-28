@@ -2,6 +2,7 @@
 // zone's effect chips, brightness and speed sliders and a hue/saturation picker.
 import {CSSProperties, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
+import {createPortal} from 'react-dom';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKeyboardAPI} from 'src/store/devicesSlice';
 import {getSelectedTheme} from 'src/store/settingsSlice';
@@ -30,6 +31,7 @@ const Tabs = styled.nav`
   display: flex;
   gap: 24px;
   @media (max-width: 960px) { gap: 10px; button { font-size: 13px; } }
+  @media (max-width: 360px) { gap: 6px; button { gap: 4px; font-size: 12px; } }
   position: relative;
   &::after {
     content: '';
@@ -132,6 +134,9 @@ const Bar = styled.section`
   @media (max-width: 839px) {
     padding: 10px 22px;
     row-gap: 10px;
+  }
+  @media (max-width: 680px) {
+    padding: 12px;
   }
   @media (min-width: 840px) and (max-width: 1277px) {
     column-gap: 12px;
@@ -265,22 +270,117 @@ const Message = styled.div`
   }
 `;
 
-function Slider({label, name, value, colour, onChange}: {
+const SliderTrack = styled.div`
+  position: relative;
+  display: flex;
+  /* The centre of the thumb travels between the two 10px insets. */
+  input {width: calc(20px + (100% - 20px) * var(--available)); z-index: 1;}
+  input:focus-visible {outline: 2px solid ${HALO.tone}; outline-offset: 2px;}
+`;
+
+const Unavailable = styled.button`
+  position: absolute;
+  right: 0;
+  height: 30px;
+  top: -2px;
+  width: calc((100% - 20px) * (1 - var(--available)));
+  border: 0;
+  padding: 0;
+  cursor: help;
+  background: transparent;
+  color: ${HALO.muted};
+  &::after {
+    content: '';
+    position: absolute;
+    left: -10px;
+    right: 10px;
+    top: 13px;
+    height: 4px;
+    border-radius: 0 4px 4px 0;
+    background: repeating-linear-gradient(120deg, #293342 0 4px, #768398 4.5px 6px);
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 9px;
+    height: 12px;
+    border-left: 1px solid #9fb2ca;
+  }
+  &:hover::after, &:focus-visible::after {filter: brightness(1.4);}
+  ${focusRing}
+`;
+
+const Explanation = styled.span`
+  position: fixed;
+  z-index: 100;
+  box-sizing: border-box;
+  width: min(265px, calc(100vw - 24px));
+  padding: 14px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+  border-radius: 13px;
+  color: #d2dce9;
+  background: linear-gradient(140deg, #1b2738, #101721);
+  border: 1px solid #435b74;
+  box-shadow: 0 14px 40px #0009;
+  pointer-events: none;
+  strong {display: block; font-size: 13px; color: ${HALO.tone}; margin-bottom: 5px;}
+`;
+
+function percent(value: number) {
+  const result = value * 100 / 255;
+  return (value === 1 || value === 254 ? result.toFixed(1) : Math.round(result)) + '%';
+}
+
+function Slider({label, name, value, colour, onChange, maximum = 255, outputMax = 255, reason}: {
   label: string; name: string; value: number; colour: string; onChange: (value: number) => void;
+  maximum?: number; outputMax?: number; reason?: string;
 }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const target = useRef<HTMLButtonElement>(null);
+  const hide = () => setAnchor(null);
+  const show = () => setAnchor(target.current!.getBoundingClientRect());
+  useEffect(() => {
+    if (!anchor) return;
+    const outside = (event: PointerEvent) => {if (event.target !== target.current) hide();};
+    const escape = (event: KeyboardEvent) => {if (event.key === 'Escape') hide();};
+    window.addEventListener('pointerdown', outside);
+    window.addEventListener('keydown', escape);
+    window.addEventListener('resize', hide);
+    window.addEventListener('scroll', hide, true);
+    return () => {
+      window.removeEventListener('pointerdown', outside);
+      window.removeEventListener('keydown', escape);
+      window.removeEventListener('resize', hide);
+      window.removeEventListener('scroll', hide, true);
+    };
+  }, [anchor]);
   return (
-    <label style={{display: 'flex', flexDirection: 'column', gap: 4}}>
-      <Eyebrow>{label}<output>{value} / 255</output></Eyebrow>
-      <Range
-        type="range"
-        aria-label={name}
-        min={0}
-        max={255}
-        value={value}
-        style={{'--glow': colour, '--pct': `${(value / 255) * 100}%`} as CSSProperties}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-    </label>
+    <div style={{display: 'flex', flexDirection: 'column', gap: 4}}>
+      <Eyebrow>{label}<output>{DEBUG_ENABLED && label === 'Brightness' &&
+        <>{Math.floor(value * outputMax / 255)} / 255 · </>}{percent(value)}</output></Eyebrow>
+      <SliderTrack style={{'--available': maximum / 255} as CSSProperties}>
+        <Range
+          type="range" aria-label={name} min={0} max={maximum} value={value}
+          aria-valuetext={percent(value) + (maximum < 255 ? ', maximum ' + percent(maximum) : '')}
+          style={{'--glow': colour, '--pct': `${maximum ? (value / maximum) * 100 : 0}%`} as CSSProperties}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+        {maximum < 255 && <>
+          <Unavailable ref={target} type="button" aria-label={`Why is underglow limited to ${percent(maximum)}?`}
+            aria-describedby={anchor ? 'underglow-limit' : undefined}
+            onPointerEnter={show} onPointerLeave={e => {if (e.pointerType !== 'touch') hide();}}
+            onClick={show} onFocus={show} onBlur={hide} />
+          {anchor && createPortal(
+            <Explanation id="underglow-limit" role="tooltip" style={{
+              left: Math.max(12, Math.min(anchor.left + anchor.width / 2 - 132, innerWidth - 277)),
+              ...(anchor.top > 165 ? {bottom: innerHeight - anchor.top + 28} : {top: anchor.bottom + 7}),
+            }}><strong>Underglow limited to {percent(maximum)}</strong>{reason}</Explanation>, document.body)}
+        </>}
+      </SliderTrack>
+    </div>
   );
 }
 
@@ -362,6 +462,12 @@ function ZoneControls({keyboard, zone, draft, setDraft}: ZoneProps) {
   const {expanded, panel, toggleGallery} = useGalleryLift();
   const state = zones![zone];
   const name = NAMES[zone];
+  const limits = capabilities!.limits;
+  const active = [zones!.front.effect && zones!.front.brightness && 'front lighting',
+    zones!.badge.effect && zones!.badge.brightness && 'the badge'].filter(Boolean);
+  const reason = active.length
+    ? 'The lights share USB power. Dim ' + active.join(' or ') + ' to raise the underglow limit.'
+    : 'This effect uses the available USB power on its own. Try another colour or effect.';
   const colour = themeColour(useAppSelector(getSelectedTheme));
   const animated = zone !== 'badge' || capabilities!.version === 3;
   const qmk = zone === 'rear' && capabilities!.qmkUnderglow;
@@ -421,6 +527,8 @@ function ZoneControls({keyboard, zone, draft, setDraft}: ZoneProps) {
         <>
           <Column $grow="1 1 220px">
             <Slider label="Brightness" name={`${name} brightness`} value={state.brightness} colour={colour}
+              maximum={zone === 'rear' ? limits?.rear : 255}
+              outputMax={zone === 'rear' ? 255 : limits?.[zone]} reason={reason}
               onChange={(brightness) => update({brightness})} />
             {showSpeed && (
               <Slider label="Speed" name={`${name} speed`} value={state.speed} colour={colour}
@@ -454,10 +562,11 @@ export function HaloLightingControls() {
     if (tab !== 'front' || status !== 'ready') setDraft(null);
   }, [tab, status]);
 
-  // Read the board again whenever the page opens; other pages can change front lighting.
+  // Per-key trims can change the power available for underglow.
+  const perKey = tab === 'per-key';
   useEffect(() => {
-    if (keyboard) dispatch(loadToffeeLighting(keyboard));
-  }, [keyboard, dispatch]);
+    if (keyboard && !perKey) dispatch(loadToffeeLighting(keyboard));
+  }, [keyboard, dispatch, perKey]);
 
   if (!keyboard) return <Bar><Message>Connect and select your board to configure lighting.</Message></Bar>;
   if (tab === 'per-key') {

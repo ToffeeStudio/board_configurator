@@ -151,6 +151,7 @@ describe('Module power telemetry', () => {
   });
   test('rejects unknown schema, reserved flags and inconsistent limits at the boundary', async () => {
     for (const mutate of [
+      (p: Uint8Array) => {p[0] = 4;},
       (p: Uint8Array) => {p[0] = 3;}, (p: Uint8Array) => {p[1] |= 128;},
       (p: Uint8Array) => {p[0] = 2; p[1] |= 32;},
       (p: Uint8Array) => {p[24] = 1;},
