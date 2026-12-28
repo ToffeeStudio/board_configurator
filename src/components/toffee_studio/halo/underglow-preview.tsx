@@ -16,7 +16,9 @@ function softSpill() {
   mask.height = height;
   const ctx = mask.getContext('2d')!;
   const image = ctx.createImageData(width, height);
-  const intensity = Array.from({length: 130}, (_, d) => {
+  const spillScale = 0.49;
+  const intensity = Array.from({length: Math.ceil(130 * spillScale)}, (_, px) => {
+    const d = px / spillScale;
     const fade = Math.min(1, (129 - d) / 32);
     return (.86 * Math.exp(-d / 14) + .54 * Math.exp(-d / 39) + .13 * Math.exp(-((d / 76) ** 2))) * fade;
   });
