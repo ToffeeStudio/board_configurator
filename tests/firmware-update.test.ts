@@ -7,7 +7,7 @@ const manifest: FirmwareChoice[] = JSON.parse(readFileSync('firmware-downloads/m
 const connection = (device: FirmwareFakeDevice) => new FirmwareConnection(device as unknown as HIDDevice);
 test('all four complete bundled UF2s match their release hashes', async () => {
   for (const entry of manifest) await validateFirmware(new Uint8Array(readFileSync('firmware-downloads/' + entry.file)), entry.sha256);
-  expect(manifest.map(v => v.profile)).toEqual([13, 0x8006, 14, 17]);
+  expect(manifest.map(v => v.profile)).toEqual([19, 0x8006, 20, 18]);
   expect(manifest.every(v => v.lightingProtocol === 3 && v.qmkUnderglow)).toBe(true);
   expect(manifest[1].testBuild).toBe(0x26122801);
 });
@@ -133,15 +133,15 @@ test('released profile14 and older recovery profiles require their matching outp
 test('older normal recovery retains cap200 and new normal refuses a cap200 image', async () => {
   const legacy = new FirmwareFakeDevice(); legacy.profile = 11; legacy.frontBadgeMax = 200; legacy.restarted = true;
   await expect(connection(legacy).verify({...manifest[0], profile: 11})).rejects.toThrow('restarted');
-  const wrong = new FirmwareFakeDevice(); wrong.frontBadgeMax = 200;
+  const wrong = new FirmwareFakeDevice(); wrong.profile = 13; wrong.frontBadgeMax = 200;
   await expect(connection(wrong).verify(manifest[0])).rejects.toThrow('does not match');
 });
 test('500 mA USB profile requires the 485 mA whole-board cap before settings restoration', async () => {
   const choice = manifest.find(entry => entry.id === 'usb-500ma')!;
-  const wrong = new FirmwareFakeDevice(); wrong.profile = 17; wrong.boardLimitMa = 450;
+  const wrong = new FirmwareFakeDevice(); wrong.profile = 18; wrong.boardLimitMa = 450;
   await expect(connection(wrong).verify(choice)).rejects.toThrow('does not match');
   expect(wrong.packets.some(p => [3, 0x13, 0x0f].includes(p[0]))).toBe(false);
-  const matching = new FirmwareFakeDevice(); matching.profile = 17; matching.boardLimitMa = 485;
+  const matching = new FirmwareFakeDevice(); matching.profile = 18; matching.boardLimitMa = 485;
   const power = await new ToffeeLightingAPI(new ToffeeHIDDevice(matching as unknown as HIDDevice)).getPowerStatus();
   expect(power.boardLimitMa).toBe(485); expect(power.ledBudgetMa).toBe(410);
   expect(power.currentUnlimited).toBe(false);
@@ -179,7 +179,7 @@ test('old normal firmware cannot masquerade as the new animation build', async (
 test('wrong manual build and mid-verification restart are rejected', async () => {
   const device = new FirmwareFakeDevice(); device.mode = 'manual'; device.profile = 0x8006; device.build = 0;
   await expect(connection(device).verify(manifest[1])).rejects.toThrow('Wrong manual test build');
-  device.mode = 'normal'; device.profile = 13; device.restarted = true;
+  device.mode = 'normal'; device.profile = 19; device.restarted = true;
   await expect(connection(device).verify(manifest[0])).rejects.toThrow('restarted');
 });
 test('settings recovery rereads and repairs interruption after first/middle/last keymap chunk', async () => {

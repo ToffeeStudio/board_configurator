@@ -1,6 +1,6 @@
 # Toffee desktop configurator
 
-For the standalone Normal 940 mA production flasher, see [Factory flasher](flasher/README.md).
+For the standalone 500 mA USB (485 mA cap) production flasher, see [Factory flasher](flasher/README.md).
 
 The desktop package uses the same Vite build as the web app. `electron/` owns
 the window, tray, local asset origin and native USB topology check.

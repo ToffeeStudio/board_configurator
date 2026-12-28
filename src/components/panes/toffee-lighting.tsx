@@ -1,3 +1,4 @@
+import {DEBUG_ENABLED} from '../../config/debug';
 import {PortBudgetControl} from '../../features/usb-power/PortBudgetControl';
 import {FC} from 'react';
 import styled from 'styled-components';
@@ -34,7 +35,7 @@ const LightingPane = styled(Pane)`
 
 export const ToffeeLighting: FC = () => (
   <LightingPane>
-    <PortBudgetControl />
+    {DEBUG_ENABLED && <PortBudgetControl />}
     <HaloLightingControls />
   </LightingPane>
 );

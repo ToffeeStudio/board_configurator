@@ -5,7 +5,7 @@ import path from 'node:path';
 const [dependencies, report, screenshot] = process.argv.slice(2);
 if (!dependencies || !report || !screenshot) throw new Error('Required: DEPENDENCIES NEW_REPORT SCREENSHOT.');
 const {chromium} = createRequire(path.join(dependencies, 'package.json'))('playwright-core');
-const browser = await chromium.launch({headless: false, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const browser = await chromium.launch({headless: process.env.HEADLESS === '1', executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
 const page = await browser.newPage({viewport: {width: 1280, height: 1000}});
 const errors: string[] = [], requests: string[] = [], checks: string[] = [];
 page.on('pageerror', (e: Error) => errors.push(e.message));
@@ -23,9 +23,9 @@ try {
     const response = await page.goto('https://board-configurator.onrender.com/toffee-firmware' + suffix);
     assert.equal(response!.status(), 200);
     await page.getByRole('heading', {name: 'Module firmware update', exact: true}).waitFor();
-    await page.getByRole('option', {name: 'Normal · 940 mA', exact: true}).waitFor({state: 'attached'});
     await page.getByRole('option', {name: '500 mA USB · 485 mA cap', exact: true}).waitFor({state: 'attached'});
-    await page.getByLabel('Firmware version').selectOption('usb-500ma');
+    assert.equal(await page.getByLabel('Firmware version').inputValue(), 'usb-500ma');
+    assert.equal(await page.locator('#firmware-version option').count(), 1);
     await page.getByText('Update details & saved backups', {exact: true}).click();
     await page.getByText(/Limits estimated whole-board current to 485 mA/).waitFor();
     await page.getByText('Choose your firmware. We’ll install it and check your keyboard.', {exact: true}).waitFor();
@@ -43,6 +43,16 @@ try {
   assert.equal(await page.locator('button').count(), 1);
   assert.equal(await page.getByRole('button', {name: 'Recover keyboard', exact: true}).isDisabled(), true);
   checks.push('Live recovery route: HTTP200, one primary action, explicit saved-update selection, no hardware commands');
+  await page.goto('https://board-configurator.onrender.com' + '/toffee-firmware/?debug=1');
+  await page.getByRole('option', {name: 'Unlimited measurement test'}).waitFor({state: 'attached'});
+  const builds = await page.locator('#firmware-version option').evaluateAll(
+    (options: HTMLOptionElement[]) => options.map(option => option.value).sort());
+  assert.deepEqual(builds, ['current-unlimited', 'manual', 'normal', 'usb-500ma']);
+  assert.equal(await page.getByLabel('Firmware version').inputValue(), 'usb-500ma');
+  await page.goto('https://board-configurator.onrender.com' + '/toffee-firmware/?debug=0');
+  await page.locator('#firmware-version option').first().waitFor({state: 'attached'});
+  assert.equal(await page.locator('#firmware-version option').count(), 1);
+  checks.push('Debug exposes all four builds and switching it off restores only the 485 mA default');
   assert.equal(requests.some(r => r.includes('normal-index') || r.includes('.glb')), false);
   assert.deepEqual(errors, []);
   await page.screenshot({path: screenshot, fullPage: true});

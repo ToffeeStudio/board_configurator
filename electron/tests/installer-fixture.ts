@@ -7,8 +7,8 @@ device.booted = factory && new URLSearchParams(location.search).has('new');
 let granted = false;
 const usb = new FirmwareFakeUSB(() => {
   device.booted = false;
-  device.profile = factory ? 13 : 15;
-  device.boardLimitMa = factory ? 940 : 450;
+  device.profile = 18;
+  device.boardLimitMa = 485;
   // Prove the installer restores settings even when the updated firmware changed them.
   device.keymap.fill(0);
 });

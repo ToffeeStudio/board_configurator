@@ -3,9 +3,10 @@ import Root from './containers/Root';
 import {updateCSSVariables} from './utils/color-math';
 import {getThemeModeFromStore, getThemeNameFromStore} from './utils/device-store';
 import {THEMES} from './utils/themes';
+import {DEBUG_ENABLED} from './config/debug';
 import {startDesktopPower} from './features/usb-power/desktop-power';
 
-startDesktopPower();
+if (DEBUG_ENABLED) startDesktopPower();
 
 const elem = document.getElementById('root');
 if (elem) {

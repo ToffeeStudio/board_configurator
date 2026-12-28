@@ -1,0 +1,69 @@
+Toffee Module · 500 mA USB
+Limits estimated whole-board current to 485 mA. Only underglow adjusts as the other lights draw more power. The 15 mA headroom may be smaller than the estimation error. Actual current can exceed 500 mA. Keeps saved settings, startup fade and both-Shift reset.
+
+After reboot, both updaters check that USB is ready, the lighting startup
+sequence has finished and the keyboard's uptime is advancing. Settings
+restoration waits for these checks. A stalled startup times out after five
+seconds. The measurement build stays dark. This quick check cannot rule out
+a later restart.
+
+Browser:
+Use desktop Chrome/Edge with WebHID and WebUSB on HTTPS or localhost. Choose a
+version and press Update firmware. Approve Module and RP2 Boot when prompted.
+The page backs up locally, enters bootloader, writes via PICOBOOT, reads back
+every affected byte, reboots and verifies/restores VIA. No manual UF2 copying
+or Python installation is needed. A reconnect permission may be required.
+Recovery settings and original affected sectors are stored in this browser's
+IndexedDB, never uploaded. Download them optionally; clearing site data removes
+them. They are not a full-device dump. Failed backup prevents writing; uncertain
+writes are not retried automatically. Actual browser recovery on22 October
+completed after early, halfway and near-end software USB interruptions, including
+reconnect/settings verification. Those tests did not remove electrical power.
+Physical boot/reset can enter bootloader if application HID is unresponsive.
+Do not confuse firmware download or bootloader entry with a completed flash.
+
+Native updater (macOS only; dependencies are not bundled):
+  brew install hidapi libusb
+  python3 -m venv .venv
+  .venv/bin/pip install -r requirements.txt
+  .venv/bin/python flash_module.py --help
+
+Both Python files must stay together. 'hid' is the ctypes package, NOT 'hidapi'.
+Freshly identify the physical USB location and expected RP2 bootloader serial.
+Do NOT copy someone else's location/serial from old logs. The updater requires
+these explicitly and validates them again before any write:
+  .venv/bin/python flash_module.py usb-500ma.uf2 --usb-location 0xYOUR_LOCATION \
+    --bootloader-serial YOUR_VERIFIED_SERIAL --boot-drive /Volumes/RPI-RP2 \
+    --recovery-dir ./recovery --start-mode application --check
+Remove --check only when ready to flash. See --help for already-bootloader mode;
+it requires a previously captured module-settings.json backup.
+
+To inspect current macOS application interfaces without writing:
+  .venv/bin/python -c "import flash_module; print(flash_module.registry_locations())"
+Use macOS System Information > USB / ioreg to inspect bootloader identity at
+the same physical connection. If identity is unknown, use manual UF2 copying
+with only the intended RP2 connected rather than inventing values.
+
+The updater archives the selected candidate and private VIA settings before
+booting, validates UF2 and copies once. Keep manifest.json alongside these
+images so the updater can check the image hash and expected power profile.
+It restores VIA settings after startup and reads them back.
+No full-flash readback/attestation is provided. Normal lighting/overrides remain
+in on-board storage; the VIA JSON covers only keymap, macros and layout.
+Never publish private backups: macros may contain personal text.
+On a copy failure STOP: don't loop/retry writes blindly. Keep the recovery copy.
+
+The manifest lists SHA-256 digests. See LICENSE and the corresponding
+source for the updater and three regular builds at commit 0740b56a6fa974363c6279e3545d184b09515db3.
+  git clone --recursive https://github.com/ToffeeStudio/qmk_firmware.git
+  cd qmk_firmware
+Check out the corresponding commit above, then initialise its exact submodules:
+  git checkout 0740b56a6fa974363c6279e3545d184b09515db3
+  git submodule update --init --recursive
+Install QMK's build dependencies as described in docs/getting_started_build_tools.md.
+These commands build only; they do not flash or change a connected board:
+  usb-500ma: make toffee_studio/module:via -j1 MODULE_USB_500MA=yes
+Output: toffee_studio_module_via.uf2. Read the Module rules.mk and board README
+for build contracts and experimental-mode limitations. Source and library
+licenses are retained in the source repository; do not redistribute binaries
+without retaining access to their corresponding source and these instructions.

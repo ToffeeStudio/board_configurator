@@ -18,7 +18,7 @@ const usb = new FirmwareFakeUSB(() => {
   device.keymap.fill(0);
   const choice = (document.querySelector('select[aria-label="Firmware version"]') as HTMLSelectElement).value;
   device.mode = choice === 'usb-500ma' ? 'normal' : choice;
-  device.profile = {normal: 13, manual: 0x8006, 'current-unlimited': 14, 'usb-500ma': 17}[choice as 'normal'];
+  device.profile = {normal: 19, manual: 0x8006, 'current-unlimited': 20, 'usb-500ma': 18}[choice as 'normal'];
   device.boardLimitMa = choice === 'usb-500ma' ? 485 : 940;
   device.lightingProtocol = 3;
 });

@@ -22,17 +22,17 @@ await page.route('https://**/*', (route: any) => route.abort());
 page.on('pageerror', (error: Error) => errors.push(error.message));
 page.on('dialog', (dialog: any) => dialog.accept());
 const check = (message: string) => {checks.push(message); console.info('UPDATER UI PASS:', message);};
-const fixture = new URL('/tests/firmware-update-fixture.html', base).href; // public page: no ?debug=1
+const fixture = new URL('/tests/firmware-update-fixture.html?debug=1', base).href;
 const ready = async () => {
   await page.goto(fixture);
-  await page.getByRole('option', {name: 'Normal · 940 mA', exact: true}).waitFor({state: 'attached'});
+  await page.getByRole('option', {name: 'Debug · 940 mA', exact: true}).waitFor({state: 'attached'});
   assert.equal(await page.locator('button').count(), 1);
 };
 try {
   // The existing HTML plugin otherwise serves the app shell for fixture navigation.
   const html = await (await fetch(fixture, {headers: {accept: '*/*'}})).text();
   await page.route(fixture, (route: any) => route.fulfill({contentType: 'text/html', body: html}));
-  const manifest = await (await fetch(new URL('/firmware-downloads/manifest.json', base))).json();
+  const manifest = await (await fetch(new URL('/firmware-downloads/debug/manifest.json', base))).json();
   for (const mode of ['normal', 'manual', 'current-unlimited', 'usb-500ma']) {
     await ready(); await page.getByLabel('Firmware version').selectOption(mode);
     assert.equal(await page.evaluate(() => (window as any).firmwareFixture.packets.length), 0);
@@ -60,7 +60,7 @@ try {
     }
     await page.getByRole('status').filter({hasText: 'Update complete.'}).waitFor({timeout: mode === 'usb-500ma' ? 8000 : 30000});
     const choice = manifest.find((v: any) => v.id === mode);
-    const bytes = new Uint8Array(await (await fetch(new URL('/firmware-downloads/' + choice.file, base))).arrayBuffer());
+    const bytes = new Uint8Array(await (await fetch(new URL('/firmware-downloads/' + (choice.id === 'usb-500ma' ? '' : 'debug/') + choice.file, base))).arrayBuffer());
     const payload = uf2Payload(bytes);
     const expected = createHash('sha256').update(payload).digest('hex');
     const actual = await page.evaluate(async (size: number) => {

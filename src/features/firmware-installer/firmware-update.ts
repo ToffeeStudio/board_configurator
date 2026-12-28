@@ -1,3 +1,4 @@
+import {DEBUG_ENABLED} from '../../config/debug';
 import {CommandID, PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from '../../utils/toffee_studio/hid';
 import {isEmulatedBoardConnected, isEmulatedDevice} from '../../utils/toffee_studio/emulated-board';
 import {availableModules, ModuleConnection, selectModule} from '../../utils/toffee_studio/module-via';
@@ -40,7 +41,9 @@ export async function validateFirmware(bytes: Uint8Array, expectedHash: string) 
 }
 export async function fetchFirmware(choice: FirmwareChoice) {
   requireRealModule();
-  const response = await fetch('/firmware-downloads/' + choice.file, {cache: 'no-store'});
+  if (!DEBUG_ENABLED && choice.id !== 'usb-500ma') throw new Error('Debug firmware is disabled.');
+  const folder = choice.id === 'usb-500ma' ? '/firmware-downloads/' : '/firmware-downloads/debug/';
+  const response = await fetch(folder + choice.file, {cache: 'no-store'});
   if (!response.ok) throw new Error('Firmware download failed.');
   const bytes = new Uint8Array(await response.arrayBuffer());
   await validateFirmware(bytes, choice.sha256);
@@ -111,13 +114,16 @@ export class FirmwareConnection extends ModuleConnection {
     } finally {clearTimeout(timer!); this.failed = true;}
   }
   private checkPowerProfile(choice: FirmwareChoice, power: PowerStatus) {
-    const usbProfileMatches = choice.profile === 17 && power.boardLimitMa === 485 ||
+    const usbProfileMatches = [17, 18].includes(choice.profile) && power.boardLimitMa === 485 ||
       choice.profile === 15 && power.boardLimitMa === 450; // Earlier USB recovery records.
     if (power.modelRevision !== choice.profile || power.manualMeasurement !== (choice.mode === 'manual') ||
         power.currentUnlimited !== (choice.mode === 'current-unlimited') ||
         (choice.mode !== 'manual' && !(
           [9, 10, 11, 12].includes(choice.profile) && power.frontBadgeMax === 200 ||
-          [13, 14, 15, 17].includes(choice.profile) && power.frontBadgeMax === 190)) ||
+          [13, 14, 15, 17].includes(choice.profile) && power.frontBadgeMax === 190 ||
+          [18, 19, 20].includes(choice.profile) && power.frontMax === 30 && power.badgeMax === 36 &&
+          power.configured && power.baseMa === 75 && power.marginMa === 0 &&
+          power.boardLimitMa === (choice.profile === 18 ? 485 : 940))) ||
         (choice.id === 'usb-500ma' && (!usbProfileMatches || !power.configured ||
           power.baseMa !== 75 || power.marginMa !== 0)))
       throw new Error('Connected firmware does not match the selected profile/mode. No backup written.');

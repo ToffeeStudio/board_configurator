@@ -40,9 +40,9 @@ try {
     const response = await page.goto(base + address);
     assert.equal(response!.status(), 200);
     await page.getByRole('heading', {name: 'Module firmware update', exact: true}).waitFor();
-    await page.getByRole('option', {name: 'Normal · 940 mA', exact: true}).waitFor({state: 'attached'});
     await page.getByRole('option', {name: '500 mA USB · 485 mA cap', exact: true}).waitFor({state: 'attached'});
-    await page.getByLabel('Firmware version').selectOption('usb-500ma');
+    assert.equal(await page.getByLabel('Firmware version').inputValue(), 'usb-500ma');
+    assert.equal(await page.locator('#firmware-version option').count(), 1);
     await page.getByText('Update details & saved backups', {exact: true}).click();
     await page.getByText(/Limits estimated whole-board current to 485 mA/).waitFor();
     await page.reload();
@@ -66,6 +66,16 @@ try {
     assert.ok(data.equals(release), 'The served setup must match the Windows release binary');
     checks.push(route + ': Windows setup link serves the exact release binary');
   }
+  await page.goto(base + '/toffee-firmware/?debug=1');
+  await page.getByRole('option', {name: 'Unlimited measurement test'}).waitFor({state: 'attached'});
+  const builds = await page.locator('#firmware-version option').evaluateAll(
+    (options: HTMLOptionElement[]) => options.map(option => option.value).sort());
+  assert.deepEqual(builds, ['current-unlimited', 'manual', 'normal', 'usb-500ma']);
+  assert.equal(await page.getByLabel('Firmware version').inputValue(), 'usb-500ma');
+  await page.goto(base + '/toffee-firmware/?debug=0');
+  await page.locator('#firmware-version option').first().waitFor({state: 'attached'});
+  assert.equal(await page.locator('#firmware-version option').count(), 1);
+  checks.push('Debug exposes all four builds and switching it off restores only the 485 mA default');
   assert.equal(requests.some(r => r.includes('normal-index') || r.includes('.glb')), false);
   assert.deepEqual(errors, []);
   await page.screenshot({path: screenshot, fullPage: true});

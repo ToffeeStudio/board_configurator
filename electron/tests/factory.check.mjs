@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../.build/packages/' + appName + '-' + proce
 const fixture = fileURLToPath(new URL('../.build/test-fixtures/installer.js', import.meta.url));
 const installer = 'toffee://app/toffee-firmware/';
 
-test('portable flasher ships only the Normal firmware and flashes a simulated blank PCB', async () => {
+test('portable flasher ships only the 485 mA firmware and flashes a simulated blank PCB', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'toffee-factory-'));
   const executablePath = process.platform === 'darwin' ?
     join(root, appName + '.app', 'Contents', 'MacOS', appName) : join(root, appName + '.exe');
@@ -21,7 +21,7 @@ test('portable flasher ships only the Normal firmware and flashes a simulated bl
     await page.waitForURL(installer + '?new=1');
     await expect(page.getByRole('heading', {name: 'Flash a new Module board'})).toBeVisible();
     await expect(page.getByRole('link', {name: /Configurator/})).toHaveCount(0);
-    await expect(page.getByRole('option', {name: 'Normal · 940 mA'})).toHaveCount(1);
+    await expect(page.getByRole('option', {name: '500 mA USB · 485 mA cap'})).toHaveCount(1);
 
     const resources = await page.evaluate(async () => {
       const base = '/firmware-downloads/';
@@ -29,13 +29,13 @@ test('portable flasher ships only the Normal firmware and flashes a simulated bl
       const bytes = await (await fetch(base + entries[0].file)).arrayBuffer();
       const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
         byte => byte.toString(16).padStart(2, '0')).join('');
-      const unavailable = await Promise.all(['/', base + 'usb-500ma.uf2', base + 'manual.uf2',
+      const unavailable = await Promise.all(['/', base + 'normal.uf2', base + 'manual.uf2',
         base + 'current-unlimited.uf2'].map(async url => (await fetch(url)).status));
       return {ids: entries.map(e => e.id), hash, unavailable};
     });
     expect(resources).toEqual({
-      ids: ['normal'],
-      hash: '4c95f11e32350430dd8c7e160819a91164a6b541bb96f548813fc4841d6f3e3e',
+      ids: ['usb-500ma'],
+      hash: 'e652b127051561d66c6fc3c52dcd4f70f037f7d4fdfd6ee1a10eab93fa217bc9',
       unavailable: [404, 404, 404, 404],
     });
     await app.evaluate(({ipcMain, dialog}) => {

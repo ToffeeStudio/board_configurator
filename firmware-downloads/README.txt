@@ -1,8 +1,5 @@
 Toffee Module firmware and macOS updater
-Local candidates for comparison, 28 December 2026
-
-Badge Chase now crossfades neighbouring LEDs with a soft trailing glow.
-The speed and direction stay the same across all four builds.
+29 December 2026
 
 Close other configurator tabs and HID clients. Connect only the intended
 Module. The firmware estimates current from LED output. It cannot measure
@@ -13,18 +10,18 @@ All four builds support lighting protocol 3 with 43 VIA underglow options
 including Off, 45 front options and 6 independent badge options. Existing
 saved underglow effects remain readable until changed.
 
-  normal.uf2                 Normal 940 mA, profile 13
-    Default choice. Estimated whole-board limit of 940 mA. New boards
+  normal.uf2                 Debug 940 mA, profile 19
+    Optional Debug build. Estimated whole-board limit of 940 mA. New boards
     start with cycling rainbow lighting.
 
-  usb-500ma.uf2              500 mA USB, profile 17
+  usb-500ma.uf2              Default 500 mA USB, profile 18
     Estimated whole-board limit of 485 mA. The fitted baseline is 75 mA
     and the LED allowance is 410 mA. The 15 mA headroom is smaller than
     some observed errors. Actual current can exceed 500 mA. The limit
     still needs meter verification. Profile 15 identifies the previous
     450 mA release.
 
-  current-unlimited.uf2      Normal with current limiting disabled, profile 14
+  current-unlimited.uf2      Normal with current limiting disabled, profile 20
     Retains ordinary saves and startup. Saved high output can return.
 
   manual.uf2                 Unlimited measurement, profile 0x8006
@@ -32,7 +29,7 @@ saved underglow effects remain readable until changed.
     current limiter or timeout. Test lighting changes stay in memory.
     It retains the older informational current estimator.
 
-The three normal options rescale front and badge output to 190/255 and
+The three regular options cap the front at 30 and the badge at 36 and
 use a one-second dark startup followed by a one-second fade. Both physical
 Shift keys held before plugging in save brightness zero in all zones.
 Other preferences, layers and macros are preserved. Escape on startup
@@ -70,7 +67,7 @@ Both Python files must stay together. 'hid' is the ctypes package, NOT 'hidapi'.
 Freshly identify the physical USB location and expected RP2 bootloader serial.
 Do NOT copy someone else's location/serial from old logs. The updater requires
 these explicitly and validates them again before any write:
-  .venv/bin/python flash_module.py normal.uf2 --usb-location 0xYOUR_LOCATION \
+  .venv/bin/python flash_module.py usb-500ma.uf2 --usb-location 0xYOUR_LOCATION \
     --bootloader-serial YOUR_VERIFIED_SERIAL --boot-drive /Volumes/RPI-RP2 \
     --recovery-dir ./recovery --start-mode application --check
 Remove --check only when ready to flash. See --help for already-bootloader mode;
@@ -91,22 +88,18 @@ in on-board storage; the VIA JSON covers only keymap, macros and layout.
 Never publish private backups: macros may contain personal text.
 On a copy failure STOP: don't loop/retry writes blindly. Keep the recovery copy.
 
-The included manifest.json lists the SHA-256 digest for each UF2.
-The source checkpoint for the Python tools and unchanged firmware is
-290806e6237faf822cb1c894348c69d0c159b085 on the local screenless-pcb branch
-of https://github.com/ToffeeStudio/qmk_firmware. This checkpoint must be
-available to recipients before distributing binaries. The GPL license is
-included. Private backups and settings are excluded.
+The manifest lists SHA-256 digests. See LICENSE and the corresponding
+source for the updater and three regular builds at commit 0740b56a6fa974363c6279e3545d184b09515db3.
+For the unchanged raw measurement image use 290806e6237faf822cb1c894348c69d0c159b085.
 
-Clone the complete repository, including its pinned submodules:
   git clone --recursive https://github.com/ToffeeStudio/qmk_firmware.git
   cd qmk_firmware
 Check out the corresponding commit above, then initialise its exact submodules:
-  git checkout 290806e6237faf822cb1c894348c69d0c159b085
+  git checkout 0740b56a6fa974363c6279e3545d184b09515db3
   git submodule update --init --recursive
 Install QMK's build dependencies as described in docs/getting_started_build_tools.md.
 These commands build only; they do not flash or change a connected board:
-  normal: make toffee_studio/module:via -j1
+  normal: make toffee_studio/module:via -j1 MODULE_DEBUG_940MA=yes
   manual: make toffee_studio/module:via -j1 MODULE_EXTENSIVE_TEST=yes MODULE_POWER_CALIBRATION=yes MODULE_MANUAL_MEASUREMENT=yes MODULE_TEST_BUILD_ID=0x26122801
   current-unlimited: make toffee_studio/module:via -j1 MODULE_CURRENT_UNLIMITED=yes
   usb-500ma: make toffee_studio/module:via -j1 MODULE_USB_500MA=yes

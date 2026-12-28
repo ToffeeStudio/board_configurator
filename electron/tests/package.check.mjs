@@ -50,7 +50,7 @@ test('packaged renderer, offline firmware assets, and private storage survive re
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
         return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') === sha256;
       }));
-    })).toEqual([true, true, true, true]);
+    })).toEqual([true]);
     await page.evaluate(() => localStorage.setItem('desktop-check', 'saved'));
     await app.close();
     app = await launch(profile);
@@ -111,7 +111,7 @@ test('packaged app restores a saved limit only on the matching USB connection', 
       Object.defineProperty(navigator, 'usb', {value: undefined});
       window.fakePower = {state, hid, device};
     });
-    await page.goto('toffee://app/');
+    await page.goto('toffee://app/?debug=1');
     await expect(page.locator('#root')).not.toBeEmpty();
     await page.evaluate(() => {
       localStorage.setItem('toffee-usb-budget-v1:fixture-port:' + '11'.repeat(16), '800');

@@ -2,7 +2,7 @@
 export class FirmwareFakeDevice extends EventTarget {
   vendorId = 0x1067; productId = 0x626d;
   collections = [{usagePage: 0xff60, usage: 0x61}];
-  opened = true; profile = 13; mode = 'normal'; build = 0x26122801;
+  opened = true; profile = 19; mode = 'normal'; build = 0x26122801;
   baseMa = 75; boardLimitMa = 940;
   usbConfigured = true; frameValid = true; startupPermille = 1000;
   frontBadgeMax = 190;
@@ -21,7 +21,7 @@ export class FirmwareFakeDevice extends EventTarget {
     if (packet[0] === 9) {
       reply.fill(0); reply[26] = 0xa5; reply[27] = packet[1]; reply.set(packet.slice(2, 6), 28);
       if (packet[1] === 0x88) {
-        reply[1] = this.mode === 'manual' ? 1 : 2;
+        reply[1] = this.mode === 'manual' ? 1 : [18, 19, 20].includes(this.profile) ? 3 : 2;
         reply[2] = 1 | (this.usbConfigured ? 4 : 0) | (this.startupPermille < 1000 ? 8 : 0) |
           (this.frameValid ? 16 : 0) | (this.mode === 'manual' ? 32 : this.mode === 'current-unlimited' ? 64 : 0);
         [this.profile, 10, 5, this.boardLimitMa, this.baseMa, 0, 1000,
@@ -33,6 +33,7 @@ export class FirmwareFakeDevice extends EventTarget {
           reply.fill(0, 15, 21); // Requested, effective and limiter scale before the first frame.
         }
         reply[25] = reply[1] === 2 ? this.frontBadgeMax : 0;
+        if (reply[1] === 3) reply.set([30, 36, 1], 23);
       } else if (packet[1] === 0x86) {reply[1] = 1; view.setUint32(9, this.build, true);}
       else if (packet[1] === 0x85) reply.set(this.lightingProtocol === 2
         ? [2,66,22,16,104,9] : [3,66,22,16,104,45,6,this.underglowCount],1);

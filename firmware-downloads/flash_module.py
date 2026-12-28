@@ -218,7 +218,7 @@ def startup_status(device):
         raise ValueError("Invalid Module power status reply.")
     version, flags, profile = struct.unpack_from("<BBH", reply, 1)
     startup = struct.unpack_from("<H", reply, 21)[0]
-    if version not in (1, 2) or not flags & 1 or not profile or startup > 1000:
+    if version not in (1, 2, 3) or not flags & 1 or not profile or startup > 1000:
         raise ValueError("Invalid Module power profile or startup status.")
     usb_configured, fading, frame_valid = flags & 4, flags & 8, flags & 16
     return profile, bool(usb_configured and frame_valid and not fading and startup == 1000)

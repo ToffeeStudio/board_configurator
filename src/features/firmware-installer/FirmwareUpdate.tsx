@@ -1,7 +1,7 @@
-import {HALO} from 'src/utils/themes';
+import {HALO} from '../../utils/themes';
 import {useEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
-import {FIRMWARE_PATH} from '../../config/debug';
+import {DEBUG_ENABLED, FIRMWARE_PATH} from '../../config/debug';
 import {chooseModule, fetchFirmware, grantedModules, FirmwareChoice, FirmwareConnection} from './firmware-update';
 import {chooseBootloader, flashBrowserFirmware, grantedBootloader} from './firmware-webusb';
 import {FirmwareRecovery, readRecoveries, recoveryHash, saveRecovery} from './firmware-recovery';
@@ -43,7 +43,8 @@ export function FirmwareUpdate() {
   const factoryWindows = factory && window.toffeeDesktop?.platform === 'win32';
   const restartUrl = FIRMWARE_PATH + (newBoard ? '/?new=1' : '/');
   const [choices, setChoices] = useState<FirmwareChoice[]>([]);
-  const [selected, setSelected] = useState(desktop && !factory ? 'usb-500ma' : 'normal');
+  const debugBuilds = DEBUG_ENABLED && !factory;
+  const [selected, setSelected] = useState('usb-500ma');
   const [backup, setBackup] = useState<FirmwareRecovery | null>(null);
   const [backups, setBackups] = useState<FirmwareRecovery[]>([]);
   const [recoverySelection, setRecoverySelection] = useState('');
@@ -74,18 +75,18 @@ export function FirmwareUpdate() {
     return () => {cancelled = true; release?.();};
   }, []);
   useEffect(() => {
-    fetch('/firmware-downloads/manifest.json', {cache: 'no-store'}).then(async response => {
+    fetch(debugBuilds ? '/firmware-downloads/debug/manifest.json' : '/firmware-downloads/manifest.json', {cache: 'no-store'}).then(async response => {
       if (!response.ok) throw new Error('Firmware catalogue unavailable.');
       const entries: FirmwareChoice[] = await response.json();
-      const ids = ['normal', 'manual', 'current-unlimited', 'usb-500ma'];
-      if ((factory ? entries.length !== 1 || entries[0]?.id !== 'normal' : entries.length !== ids.length) ||
+      const ids = debugBuilds ? ['usb-500ma', 'normal', 'manual', 'current-unlimited'] : ['usb-500ma'];
+      if (entries.length !== ids.length ||
           new Set(entries.map(v => v.id)).size !== entries.length ||
           entries.some(v => !ids.includes(v.id) || v.qmkUnderglow !== true ||
-          (v.id === 'usb-500ma' && v.profile !== 17) || v.file !== v.id + '.uf2' || !/^[0-9a-f]{64}$/.test(v.sha256) || v.lightingProtocol !== 3))
+          (v.id === 'usb-500ma' && (v.profile !== 18 || v.mode !== 'normal')) || v.file !== v.id + '.uf2' || !/^[0-9a-f]{64}$/.test(v.sha256) || v.lightingProtocol !== 3))
         throw new Error('Invalid firmware catalogue.');
-      setChoices(entries);
+      setChoices(ids.map(id => entries.find(v => v.id === id)!));
     }).catch(failure => {setMessage(failure.message); setError(true);});
-    readRecoveries().then(saved => {setBackups(factory ? saved.filter(record => record.choice.id === 'normal') : saved); setStorageReady(true);})
+    readRecoveries().then(saved => {setBackups(debugBuilds ? saved : saved.filter(record => record.choice.id === 'usb-500ma' && record.choice.mode === 'normal')); setStorageReady(true);})
       .catch(failure => {setMessage('Local recovery storage unavailable: ' + failure.message); setError(true);});
   }, []);
   useEffect(() => {
@@ -335,8 +336,8 @@ export function FirmwareUpdate() {
           {exports.settings && <a href={exports.settings} download="module-settings.json">Download private VIA backup</a>}
           {exports.sectors && <a href={exports.sectors} download={`original-firmware-${backup.id}.bin`}>Download original firmware sectors</a>}
         </div>}
-        {factory ? <p><a href="/firmware-downloads/normal.uf2" download>Download Normal 940 mA UF2</a></p> :
-          <p><a href="/firmware-downloads/module-firmware-and-updater.zip" download>Download existing macOS recovery tools</a>. These are not needed for browser updates.</p>}
+        {factory ? <p><a href="/firmware-downloads/usb-500ma.uf2" download>Download 500 mA USB UF2</a></p> :
+          <p><a href={debugBuilds ? '/firmware-downloads/debug/module-firmware-and-updater.zip' : '/firmware-downloads/module-firmware-and-updater.zip'} download>Download existing macOS recovery tools</a>. These are not needed for browser updates.</p>}
       </details>
       {phase === 'done' && <p><a href={restartUrl}>{newBoard ? 'Flash another board' : 'Start a new update'}</a></p>}
     </section>

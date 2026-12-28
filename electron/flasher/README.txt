@@ -1,5 +1,5 @@
 TOFFEE FACTORY FLASHER
-Firmware: Normal 940 mA (profile 13)
+Firmware: 500 mA USB (485 mA cap) (profile 18)
 
 1. Extract the entire ZIP. Keep the application and its companion files together.
    Open Toffee Factory Flasher.exe on a 64-bit Windows PC.

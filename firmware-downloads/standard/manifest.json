@@ -1,0 +1,14 @@
+[
+  {
+    "id": "usb-500ma",
+    "name": "500 mA USB · 485 mA cap",
+    "profile": 18,
+    "mode": "normal",
+    "testBuild": null,
+    "description": "Limits estimated whole-board current to 485 mA. Only underglow adjusts as the other lights draw more power. The 15 mA headroom may be smaller than the estimation error. Actual current can exceed 500 mA. Keeps saved settings, startup fade and both-Shift reset.",
+    "lightingProtocol": 3,
+    "qmkUnderglow": true,
+    "file": "usb-500ma.uf2",
+    "sha256": "e652b127051561d66c6fc3c52dcd4f70f037f7d4fdfd6ee1a10eab93fa217bc9"
+  }
+]

@@ -1,15 +1,15 @@
 [
   {
     "id": "normal",
-    "name": "Normal · 940 mA",
-    "profile": 13,
+    "name": "Debug · 940 mA",
+    "profile": 19,
     "mode": "normal",
     "testBuild": null,
     "description": "Limits estimated whole-board current to 940 mA. New boards start with rainbow lighting. Keeps saved settings, startup fade and the both-Shift lighting reset.",
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "normal.uf2",
-    "sha256": "9b8fcecf39572b2d1520b3f6085b3c42bdc855e99b689a56830c585592c3689a"
+    "sha256": "10244e32692b414ea2b67865c1b4e840cbe7550dc7df331a363b0e1f16dc075b"
   },
   {
     "id": "manual",
@@ -25,26 +25,26 @@
   },
   {
     "id": "current-unlimited",
-    "name": "Normal · no current limit",
-    "profile": 14,
+    "name": "Debug · no current limit",
+    "profile": 20,
     "mode": "current-unlimited",
     "testBuild": null,
-    "description": "Disables the current limiter. Keeps the 190/255 front and badge ceiling, startup fade, saved settings and both-Shift reset. Saved high output returns after restart.",
+    "description": "Disables the current limiter. Keeps separate front and badge ceilings, startup fade, saved settings and both-Shift reset. Saved high output returns after restart.",
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "current-unlimited.uf2",
-    "sha256": "0e2cd944b68d5f46dad7c1958373229b630815a450e8c5f514e4ad0baadad24b"
+    "sha256": "0d0026e1f0cc450d05ffeb6f4f52a4bd754d557873878018225f4489328487f5"
   },
   {
     "id": "usb-500ma",
     "name": "500 mA USB · 485 mA cap",
-    "profile": 17,
+    "profile": 18,
     "mode": "normal",
     "testBuild": null,
-    "description": "Limits estimated whole-board current to 485 mA, including 75 mA for the board and 410 mA for LEDs. The 15 mA headroom may be smaller than the estimation error. Actual current can exceed 500 mA. Keeps saved settings, startup fade and both-Shift reset.",
+    "description": "Limits estimated whole-board current to 485 mA. Only underglow adjusts as the other lights draw more power. The 15 mA headroom may be smaller than the estimation error. Actual current can exceed 500 mA. Keeps saved settings, startup fade and both-Shift reset.",
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "usb-500ma.uf2",
-    "sha256": "aeb00fe18f52df1cb73de92381ce5084e690eface1e3edffb93d3f7b23343de0"
+    "sha256": "e652b127051561d66c6fc3c52dcd4f70f037f7d4fdfd6ee1a10eab93fa217bc9"
   }
 ]

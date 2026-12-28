@@ -9,14 +9,14 @@ const downloads = new URL('../../firmware-downloads/', root);
 
 export async function buildFactoryRenderer(output) {
   const catalogue = JSON.parse(await readFile(new URL('manifest.json', downloads), 'utf8'));
-  const [firmware] = catalogue.filter(entry => entry.id === 'normal');
-  if (firmware?.file !== 'normal.uf2' || firmware.mode !== 'normal') {
-    throw new Error('The Normal firmware release is missing.');
+  const [firmware] = catalogue.filter(entry => entry.id === 'usb-500ma');
+  if (firmware?.file !== 'usb-500ma.uf2' || firmware.profile !== 18 || firmware.mode !== 'normal') {
+    throw new Error('The 500 mA USB firmware release is missing.');
   }
 
   const image = await readFile(new URL(firmware.file, downloads));
   if (createHash('sha256').update(image).digest('hex') !== firmware.sha256) {
-    throw new Error('The bundled Normal firmware does not match its release checksum.');
+    throw new Error('The bundled 500 mA USB firmware does not match its release checksum.');
   }
   await build({
     configFile: false,

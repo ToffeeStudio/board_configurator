@@ -2,7 +2,7 @@
 
 This standalone Electron build opens the shared Module installer directly.
 Its renderer includes the existing firmware updater, backup and recovery UI.
-The package offers the Normal 940 mA production image and its verified UF2.
+The package offers the 500 mA USB (485 mA cap) production image and its verified UF2.
 A new PCB continuously cycles through a rainbow animation after startup.
 It omits the keyboard configuration screens, desktop power profiles and tray.
 
