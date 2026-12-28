@@ -52,6 +52,7 @@ class MockHID extends EventTarget {
     const event = new Event('inputreport');
     Object.assign(event, {
       device,
+      reportId: 0,
       data: new DataView(buffer.buffer, offset, bytes.length),
     });
     this.dispatchEvent(event);
@@ -385,14 +386,16 @@ describe('Module lighting HID', () => {
   });
 
   test('VIA reader ignores a tagged lighting reply while its own read is pending', async () => {
-    const device = new MockHID(async () => device.reply([0, 1, 100, 18, 0, 0]));
+    const device = new MockHID(async packet => {
+      if (packet[0] === 9) device.reply([0, 1, 100, 18, 0, 0]);
+    });
     HID._cache['mixed-traffic-test'] = { _device: asHID(device), vendorId: 0x1067,
       productId: 0x626d, interface: 1, path: 'mixed-traffic-test',
       productName: 'Module', usage: 0x61, usagePage: 0xff60};
     const via = new HID.HID('mixed-traffic-test');
     await via.openPromise;
     let resolved = false;
-    const standard = via.readP().then(data => {resolved = true; return data;});
+    const standard = via.exchange([1]).then(data => {resolved = true; return data;});
     const api = new ToffeeLightingAPI(new ToffeeHIDDevice(asHID(device)));
     expect((await api.getFrontState()).brightness).toBe(18);
     expect(resolved).toBe(false);
@@ -405,6 +408,7 @@ describe('Module lighting HID', () => {
     reply.set([1, 0, 12]);
     device.rawReply(reply, 3);
     expect(Array.from((await standard).slice(0, 3))).toEqual([1, 0, 12]);
+    expect(device.listenerCount).toBe(0);
   });
 
   test('VIA retains a reply arriving before sendReport finishes, discarding only older traffic', async () => {
@@ -419,11 +423,49 @@ describe('Module lighting HID', () => {
       productName: 'Module', usage: 0x61, usagePage: 0xff60};
     const via = new HID.HID('via-early-reply-test');
     await via.openPromise;
-    device.rawReply(new Uint8Array(32).fill(0x11));
-    await Bun.sleep(5);
-    await via.write([0, 1, ...Array(31).fill(0)]);
-    const response = await Promise.race([via.readP(), Bun.sleep(50).then(() => null)]);
-    expect(response).not.toBeNull();
-    expect(Array.from(response!.slice(0, 3))).toEqual([1, 0, 12]);
+    device.rawReply(new Uint8Array(32).fill(1));
+    const response = await via.exchange([1]);
+    expect(Array.from(response.slice(0, 3))).toEqual([1, 0, 12]);
+    expect(device.listenerCount).toBe(0);
+  });
+
+  test('VIA ignores other clients during refresh and checks menu IDs and buffer offsets', async () => {
+    const device = new MockHID(async packet => {
+      device.rawReply(Uint8Array.of(packet[0])); // short report
+      device.rawReply(packet, 0, new EventTarget());
+      for (const prefix of [[2, 3, 0], [4, 0, 4, 0], [1, 0, 12], [8, 3, 1], [18, 0, 0, 28]]) {
+        const unrelated = new Uint8Array(32);
+        unrelated.set(prefix);
+        device.rawReply(unrelated);
+      }
+      const reply = packet.slice();
+      reply[31] = 42;
+      device.rawReply(reply, 3);
+    });
+    device.opened = true;
+    HID._cache.refresh = {_device: asHID(device), vendorId: 0x1067, productId: 0x626d,
+      interface: 1, path: 'refresh', productName: 'Module', usage: 0x61, usagePage: 0xff60};
+    const via = new HID.HID('refresh');
+    for (const request of [[13], [8, 3, 2], [18, 0, 28, 28]]) {
+      expect((await via.exchange(request))[31]).toBe(42);
+      expect(device.listenerCount).toBe(0);
+    }
+    expect(device.packets).toHaveLength(3);
+  });
+
+  test('VIA times out on unrelated traffic, cleans up failed sends and never repeats a write', async () => {
+    const device = new MockHID(async () => device.rawReply(new Uint8Array(32).fill(2)));
+    HID._cache.timeout = {_device: asHID(device), vendorId: 0x1067, productId: 0x626d,
+      interface: 1, path: 'timeout', productName: 'Module', usage: 0x61, usagePage: 0xff60};
+    const via = new HID.HID('timeout');
+    await expect(via.exchange([5, 0, 4, 0, 0, 224])).rejects.toThrow('timed out');
+    expect(device.listenerCount).toBe(0);
+    expect(device.packets).toHaveLength(1);
+    device.onSend = async () => {throw new Error('Disconnected');};
+    await expect(via.exchange([13])).rejects.toThrow('Disconnected');
+    expect(device.listenerCount).toBe(0);
+    device.onSend = async packet => device.rawReply(packet);
+    expect((await via.exchange([1]))[0]).toBe(1);
+    expect(device.listenerCount).toBe(0);
   });
 });

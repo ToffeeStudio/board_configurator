@@ -3,13 +3,7 @@ import type {
   ConnectedDevice,
   WebVIADevice,
 } from '../types/types';
-// This is a bit cray
-const globalBuffer: {
-  [path: string]: {currTime: number; message: Uint8Array}[];
-} = {};
-const eventWaitBuffer: {
-  [path: string]: ((a: Uint8Array) => void)[];
-} = {};
+
 const filterHIDDevices = (devices: HIDDevice[]) =>
   devices.filter((device) =>
     device.collections?.some(
@@ -86,111 +80,67 @@ const ExtendedHID = {
     return devices.map(tagDevice);
   },
   HID: class HID {
-    _hidDevice?: WebVIADevice;
-    interface: number = -1;
-    vendorId: number = -1;
-    productId: number = -1;
-    productName: string = '';
-    path: string = '';
-    openPromise: Promise<void> = Promise.resolve();
+    readonly _hidDevice: WebVIADevice;
+    readonly interface: number;
+    readonly vendorId: number;
+    readonly productId: number;
+    readonly productName: string;
+    readonly path: string;
+    readonly openPromise: Promise<void>;
+
     constructor(path: string) {
-      this._hidDevice = ExtendedHID._cache[path];
-      // TODO: seperate open attempt from constructor as it's async
-      // Attempt to connect to the device
-
-      if (this._hidDevice) {
-        this.vendorId = this._hidDevice.vendorId;
-        this.productId = this._hidDevice.productId;
-        this.path = this._hidDevice.path;
-        this.interface = this._hidDevice.interface;
-        this.productName = this._hidDevice.productName;
-        globalBuffer[this.path] = globalBuffer[this.path] || [];
-        eventWaitBuffer[this.path] = eventWaitBuffer[this.path] || [];
-        if (!this._hidDevice._device.opened) {
-          this.open();
-        }
-      } else {
-        throw new Error('Missing hid device in cache');
-      }
-    }
-    async open() {
-      if (this._hidDevice && !this._hidDevice._device.opened) {
-        this.openPromise = this._hidDevice._device.open();
-        this.setupListeners();
-        await this.openPromise;
-      }
-      return Promise.resolve();
-    }
-    // Should we unsubscribe at some point of time
-    setupListeners() {
-      if (this._hidDevice) {
-        this._hidDevice._device.addEventListener('inputreport', (e) => {
-          const message = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
-          // The Module's custom lighting reader owns these correlated replies.
-          // Never satisfy a pending VIA request or buffer them as VIA traffic.
-          if (this.vendorId === 0x1067 && this.productId === 0x626d && message.length === 32 &&
-              (message[0] === 0 || message[0] === 0xef) && message[26] === 0xa5 &&
-              message[27] >= 0x50 && message[27] <= 0x8e) return;
-          if (eventWaitBuffer[this.path].length !== 0) {
-            // It should be impossible to have a handler in the buffer
-            // that has a ts that happened after the current message
-            // came in
-            (eventWaitBuffer[this.path].shift() as any)(
-              message,
-            );
-          } else {
-            globalBuffer[this.path].push({
-              currTime: Date.now(),
-              message,
-            });
-          }
-        });
-      }
+      const cached = ExtendedHID._cache[path];
+      if (!cached) throw new Error('Missing hid device in cache');
+      this._hidDevice = cached;
+      this.vendorId = cached.vendorId;
+      this.productId = cached.productId;
+      this.path = cached.path;
+      this.interface = cached.interface;
+      this.productName = cached.productName;
+      this.openPromise = cached._device.opened ? Promise.resolve() : cached._device.open();
     }
 
-    read(fn: (err?: Error, data?: ArrayBuffer) => void) {
-      if (globalBuffer[this.path].length > 0) {
-        // this should be a noop normally
-        fn(undefined, globalBuffer[this.path].shift()?.message as any);
-      } else {
-        eventWaitBuffer[this.path].push((data) => fn(undefined, data));
-      }
-    }
-
-    readP = promisify((arg: any) => this.read(arg));
-
-    // The idea is discard any messages that have happened before the time a command was issued
-    // since time-travel is not possible yet...
-    fastForwardGlobalBuffer(time: number) {
-      let messagesLeft = globalBuffer[this.path].length;
-      while (messagesLeft) {
-        messagesLeft--;
-        // message in buffer happened before requested time
-        if (globalBuffer[this.path][0].currTime < time) {
-          globalBuffer[this.path].shift();
-        } else {
-          break;
-        }
-      }
-    }
-
-    async write(arr: number[]) {
+    // KeyboardAPI serialises commands per device. Other VIA clients can still
+    // produce reports, so listen only during this request and match its full echo.
+    async exchange(request: number[]): Promise<Uint8Array> {
       await this.openPromise;
-      const data = new Uint8Array(arr.slice(1));
-      // A reply may arrive before sendReport resolves. Purge before dispatch,
-      // not when read() is eventually called after awaiting the write.
-      this.fastForwardGlobalBuffer(Date.now());
-      await this._hidDevice?._device.sendReport(0, data);
+      const device = this._hidDevice._device;
+      const packet = new Uint8Array(32);
+      packet.set(request);
+      let ignored = 0;
+      let listener: (event: HIDInputReportEvent) => void;
+      let timer: ReturnType<typeof setTimeout>;
+      const reply = new Promise<Uint8Array>((resolve) => {
+        listener = ({device: source, reportId, data}) => {
+          if (source !== device || reportId !== 0 || data.byteLength !== packet.length) return;
+          const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+          if (!request.every((value, index) => bytes[index] === value)) {
+            ignored++;
+            return;
+          }
+          resolve(bytes.slice());
+        };
+        device.addEventListener('inputreport', listener);
+      });
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(
+          `VIA command ${request[0]} timed out after 1500 ms. Close other keyboard tools and reconnect.`,
+        )), 1500);
+      });
+      try {
+        // An input report can arrive before sendReport resolves. Never retry a write.
+        const [, response] = await Promise.race([
+          Promise.all([device.sendReport(0, packet), reply]),
+          deadline,
+        ]);
+        return response;
+      } finally {
+        clearTimeout(timer!);
+        device.removeEventListener('inputreport', listener!);
+        if (ignored) console.debug('VIA ignored unrelated reports', {command: request[0], ignored});
+      }
     }
   },
 };
 
-const promisify = (cb: Function) => () => {
-  return new Promise((res, rej) => {
-    cb((e: any, d: any) => {
-      if (e) rej(e);
-      else res(d);
-    });
-  });
-};
 export const HID = ExtendedHID;

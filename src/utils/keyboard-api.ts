@@ -6,10 +6,8 @@ import {initAndConnectDevice} from './usb-hid';
 import {store} from 'src/store/index';
 import {
   extractDeviceInfo,
-  getErrorTimestamp,
   getMessageFromError,
   logAppError,
-  logKeyboardAPIError,
 } from 'src/store/errorsSlice';
 
 // Toffee Custom IDs
@@ -50,11 +48,6 @@ enum APICommand {
   BACKLIGHT_CONFIG_SAVE = 0x09,
 }
 
-const APICommandValueToName = Object.entries(APICommand).reduce(
-  (acc: any, [key, value]) => ({...acc, [value]: key}),
-  {} as Record<APICommand, string>,
-);
-
 export enum KeyboardValue {
   UPTIME = 0x01,
   LAYOUT_OPTIONS = 0x02,
@@ -92,14 +85,7 @@ export const PROTOCOL_ALPHA = 7;
 export const PROTOCOL_BETA = 8;
 export const PROTOCOL_GAMMA = 9;
 
-const cache: {[addr: string]: {hid: any, toffeeHid: ToffeeHIDDevice | null}} = {};
-
-const eqArr = <T>(arr1: T[], arr2: T[]) => {
-  if (arr1.length !== arr2.length) {
-    return false;
-  }
-  return arr1.every((val, idx) => arr2[idx] === val);
-};
+const cache: {[addr: string]: {hid: ReturnType<typeof initAndConnectDevice>, toffeeHid: ToffeeHIDDevice | null}} = {};
 
 export const shiftTo16Bit = ([hi, lo]: [number, number]): number =>
   (hi << 8) | lo;
@@ -178,10 +164,6 @@ export class KeyboardAPI {
       ...cache[kbAddr],
       hid: initAndConnectDevice({path: kbAddr}),
     };
-  }
-
-  async getByteBuffer(): Promise<Uint8Array> {
-    return this.getHID().readP();
   }
 
   async getProtocolVersion() {
@@ -664,13 +646,11 @@ export class KeyboardAPI {
   }
 
   async flushQueue() {
-    if (this.commandQueueWrapper.isFlushing === true) {
-      return;
-    }
-    this.commandQueueWrapper.isFlushing = true;
-    while (this.commandQueueWrapper.commandQueue.length !== 0) {
-      const {res, rej, args} =
-        this.commandQueueWrapper.commandQueue.shift() as CommandQueueEntry;
+    const queue = this.commandQueueWrapper;
+    if (queue.isFlushing) return;
+    queue.isFlushing = true;
+    while (queue.commandQueue.length !== 0) {
+      const {res, rej, args} = queue.commandQueue.shift()!;
       // This allows us to queue promises in between hid commands, useful for timeouts
       if (typeof args === 'function') {
         await args();
@@ -688,55 +668,23 @@ export class KeyboardAPI {
             }),
           );
           rej(e);
+          // Macro and keymap loads enqueue a whole batch. A failed exchange
+          // invalidates the batch, so don't send the remaining packets.
+          for (const pending of queue.commandQueue.splice(0)) pending.rej(e);
         }
       }
     }
-    this.commandQueueWrapper.isFlushing = false;
+    queue.isFlushing = false;
   }
 
   getHID() {
     return cache[this.kbAddr].hid;
   }
 
-  async _hidCommand(command: Command, bytes: Array<number> = []): Promise<any> {
-    const commandBytes = [...[COMMAND_START, command], ...bytes];
-    const paddedArray = new Array(33).fill(0);
-    commandBytes.forEach((val, idx) => {
-      paddedArray[idx] = val;
-    });
-
-    await this.getHID().write(paddedArray);
-
-    const buffer = Array.from(await this.getByteBuffer());
-    const bufferCommandBytes = buffer.slice(0, commandBytes.length - 1);
-    logCommand(this.kbAddr, commandBytes, buffer);
-    if (!eqArr(commandBytes.slice(1), bufferCommandBytes)) {
-      console.error(
-        `Command for ${this.kbAddr}:`,
-        commandBytes,
-        'Bad Resp:',
-        buffer,
-      );
-
-      const deviceInfo = extractDeviceInfo(this.getHID());
-      const commandName = APICommandValueToName[command];
-      store.dispatch(
-        logKeyboardAPIError({
-          commandName,
-          commandBytes: commandBytes.slice(1),
-          responseBytes: buffer,
-          deviceInfo,
-        }),
-      );
-
-      throw new Error('Receiving incorrect response for command');
-    }
-    console.debug(
-      `Command for ${this.kbAddr}`,
-      commandBytes,
-      'Correct Resp:',
-      buffer,
-    );
-    return buffer;
+  async _hidCommand(command: Command, bytes: number[] = []): Promise<number[]> {
+    const request = [command, ...bytes];
+    const response = Array.from(await this.getHID().exchange(request));
+    logCommand(this.kbAddr, [COMMAND_START, ...request], response);
+    return response;
   }
 }

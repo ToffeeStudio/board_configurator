@@ -11,10 +11,8 @@ export async function scanDevices(
   return HID.devices(forceRequest);
 }
 
-// TODO: fix typing. This actually returns a HID object, but it complains if you type it as such.
-export function initAndConnectDevice({path}: Pick<Device, 'path'>): Device {
-  const device = new HID.HID(path);
-  return device;
+export function initAndConnectDevice({path}: Pick<Device, 'path'>) {
+  return new HID.HID(path);
 }
 
 export function startMonitoring() {
