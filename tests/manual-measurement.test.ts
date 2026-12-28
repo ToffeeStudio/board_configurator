@@ -83,9 +83,11 @@ describe('Manual protocol', () => {
       const roughMa = 80 + sumsFor(p).reduce((sum, rgb, g) => sum + rgb.reduce((a,b)=>a+b,0)*[12,15,13][g]/255, 0);
       if (MIXED_CHECKLIST.indexOf(p) < 25) expect(roughMa).toBeLessThan(1000);
     }
-    device.build = 0x26122701;
-    await debugCommand(hid,0x8c,mixedPayload(MIXED_CHECKLIST[0]));
-    expect((await verifyPreset(hid,api,MIXED_CHECKLIST[0])).build).toBe(0x26122701);
+    for (const build of [0x26122701, 0x26122801]) {
+      device.build = build;
+      await debugCommand(hid,0x8c,mixedPayload(MIXED_CHECKLIST[0]));
+      expect((await verifyPreset(hid,api,MIXED_CHECKLIST[0])).build).toBe(build);
+    }
     device.build = 0x26100601;
     await expect(verifyPreset(hid,api,MIXED_CHECKLIST[0])).rejects.toThrow('Mixed-colour states require');
     await allOff(hid);

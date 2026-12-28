@@ -3,8 +3,8 @@ import {isEmulatedBoardConnected} from './emulated-board';
 import {CommandID, PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from './hid';
 import map from './lighting-map.json';
 
-export const MANUAL_BUILD = 0x26122701;
-export const MIXED_BUILDS = [0x26101001, 0x26101002, MANUAL_BUILD];
+export const MANUAL_BUILD = 0x26122801;
+export const MIXED_BUILDS = [0x26101001, 0x26101002, 0x26122701, MANUAL_BUILD];
 const SINGLE_COLOUR_BUILD = 0x26100601;
 export const READINGS_KEY = 'toffee.manual-current-readings.v1';
 export const GROUPS = ['front', 'rear', 'badge', 'all'] as const;

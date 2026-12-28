@@ -9,19 +9,19 @@
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "normal.uf2",
-    "sha256": "61715c2919e4b02675f62242125545fdd0533f6bd908390bf47cc37d88c4e315"
+    "sha256": "9b8fcecf39572b2d1520b3f6085b3c42bdc855e99b689a56830c585592c3689a"
   },
   {
     "id": "manual",
     "name": "Unlimited measurement test",
     "profile": 32774,
     "mode": "manual",
-    "testBuild": 638723841,
-    "description": "Build 0x26122701. Starts dark. Raw measurement patterns allow full 0–255 output with no current limiter or timeout. Test lighting changes are temporary. The older current estimate is informational only.",
+    "testBuild": 638724097,
+    "description": "Build 0x26122801. Starts dark. Raw measurement patterns allow full 0–255 output with no current limiter or timeout. Test lighting changes are temporary. The older current estimate is informational only.",
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "manual.uf2",
-    "sha256": "07116f15ca53672519a70ba61a61381a4064ff0665327f7a6ae41dede5eacfa2"
+    "sha256": "a0b850cb3c2eb80ebde45594e39ade2b8d0ced27188cec8768392f3e40d0ec49"
   },
   {
     "id": "current-unlimited",
@@ -33,7 +33,7 @@
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "current-unlimited.uf2",
-    "sha256": "aef13fbbc14ac2cfc2fbf20d9a4f4ad3d8cd151cfe861ec06c889133ccd83334"
+    "sha256": "0e2cd944b68d5f46dad7c1958373229b630815a450e8c5f514e4ad0baadad24b"
   },
   {
     "id": "usb-500ma",
@@ -45,6 +45,6 @@
     "lightingProtocol": 3,
     "qmkUnderglow": true,
     "file": "usb-500ma.uf2",
-    "sha256": "3e9179a6c8b595225842eb4d8f5fe90646237f0a87b7f54ad90318d4637ecf82"
+    "sha256": "aeb00fe18f52df1cb73de92381ce5084e690eface1e3edffb93d3f7b23343de0"
   }
 ]

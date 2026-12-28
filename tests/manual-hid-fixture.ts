@@ -46,7 +46,7 @@ export class ManualHIDFixture extends EventTarget {
         if (packet.slice(6, 11).some(n => n !== 255)) throw new Error('Expected legacy volatile all-off sentinel.');
         this.pixels = this.pixels.map(() => [0,0,0]);
       } else if (packet[1] === 0x8c) {
-        if (![0x26101001,0x26101002,0x26122701].includes(this.build)) reply[0] = 0xef;
+        if (![0x26101001,0x26101002,0x26122701,0x26122801].includes(this.build)) reply[0] = 0xef;
         else this.pixels = this.pixels.map((_, i) => {
           const group = front.includes(i) ? 0 : i >= 65 && i <= 80 ? 2 : 1;
           return [...packet.slice(6 + group * 3, 9 + group * 3)];

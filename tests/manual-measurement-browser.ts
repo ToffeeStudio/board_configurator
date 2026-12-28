@@ -69,6 +69,8 @@ try {
   await page.getByTestId('manual-firmware').filter({hasText:'0x26101002'}).waitFor();
   await set({build:0x26122701});await button('Check firmware').click();
   await page.getByTestId('manual-firmware').filter({hasText:'0x26122701'}).waitFor();
+  await set({build:0x26122801});await button('Check firmware').click();
+  await page.getByTestId('manual-firmware').filter({hasText:'0x26122801'}).waitFor();
   check('Old unlimited firmware still supports original rows, but mixed states require new firmware');
   await apply(0);await record(0,'0.080');
   await apply(1);assert.ok(await page.getByLabel('Amps for state 1',{exact:true}).isEnabled());

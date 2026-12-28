@@ -11,8 +11,8 @@ mkdirSync(output, {recursive: true});
 const variants = [
   {id: 'normal', name: 'Normal · 940 mA', source: normal, profile: 13, mode: 'normal', testBuild: null,
     description: 'Limits estimated whole-board current to 940 mA. New boards start with rainbow lighting. Keeps saved settings, startup fade and the both-Shift lighting reset.'},
-  {id: 'manual', name: 'Unlimited measurement test', source: manual, profile: 0x8006, mode: 'manual', testBuild: 0x26122701,
-    description: 'Build 0x26122701. Starts dark. Raw measurement patterns allow full 0–255 output with no current limiter or timeout. Test lighting changes are temporary. The older current estimate is informational only.'},
+  {id: 'manual', name: 'Unlimited measurement test', source: manual, profile: 0x8006, mode: 'manual', testBuild: 0x26122801,
+    description: 'Build 0x26122801. Starts dark. Raw measurement patterns allow full 0–255 output with no current limiter or timeout. Test lighting changes are temporary. The older current estimate is informational only.'},
   {id: 'current-unlimited', name: 'Normal · no current limit', source: unlimited, profile: 14, mode: 'current-unlimited', testBuild: null,
     description: 'Disables the current limiter. Keeps the 190/255 front and badge ceiling, startup fade, saved settings and both-Shift reset. Saved high output returns after restart.'},
   {id: 'usb-500ma', name: '500 mA USB · 485 mA cap', source: usb500ma, profile: 17, mode: 'normal', testBuild: null,

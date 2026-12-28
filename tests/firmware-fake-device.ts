@@ -2,7 +2,7 @@
 export class FirmwareFakeDevice extends EventTarget {
   vendorId = 0x1067; productId = 0x626d;
   collections = [{usagePage: 0xff60, usage: 0x61}];
-  opened = true; profile = 13; mode = 'normal'; build = 0x26122701;
+  opened = true; profile = 13; mode = 'normal'; build = 0x26122801;
   baseMa = 75; boardLimitMa = 940;
   frontBadgeMax = 190;
   lightingProtocol = 3; underglowCount = 43;

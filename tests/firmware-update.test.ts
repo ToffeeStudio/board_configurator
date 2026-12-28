@@ -9,7 +9,7 @@ test('all four complete bundled UF2s match their release hashes', async () => {
   for (const entry of manifest) await validateFirmware(new Uint8Array(readFileSync('firmware-downloads/' + entry.file)), entry.sha256);
   expect(manifest.map(v => v.profile)).toEqual([13, 0x8006, 14, 17]);
   expect(manifest.every(v => v.lightingProtocol === 3 && v.qmkUnderglow)).toBe(true);
-  expect(manifest[1].testBuild).toBe(0x26122701);
+  expect(manifest[1].testBuild).toBe(0x26122801);
 });
 test('truncation, invalid blocks and changed image hashes fail closed', async () => {
   const image = new Uint8Array(readFileSync('firmware-downloads/normal.uf2'));
