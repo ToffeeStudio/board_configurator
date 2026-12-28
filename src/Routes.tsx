@@ -115,7 +115,7 @@ const Loader: React.FC = () => {
 export default () => {
   const hasHIDSupport = 'hid' in navigator || OVERRIDE_HID_CHECK;
   const [location] = useLocation();
-  const standaloneDebugRoute = location === MEASUREMENT_PATH || location === '/toffee-test';
+  const standaloneDebugRoute = location === MEASUREMENT_PATH;
   const debugRoute = standaloneDebugRoute || location === KEY_TESTER_PATH;
 
   const renderMode = useAppSelector(getRenderMode);

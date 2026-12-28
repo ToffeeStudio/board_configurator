@@ -157,11 +157,10 @@ try {
   check('Actual route/sidebar loads offline; long list scrolls to state150 and keeps All off accessible');
   await page.goto(new URL('/toffee-debug?debug=0',baseUrl).href);await page.getByText('Debug mode is disabled.',{exact:true}).waitFor();
   assert.equal(await page.getByText('Lighting Debug',{exact:true}).count(),0);
-  await page.goto(new URL('/toffee-test',baseUrl).href);await page.getByText('Debug mode is disabled.',{exact:true}).waitFor();
   await page.goto(fixturePlainUrl);await page.getByText('Debug mode is disabled.',{exact:true}).waitFor();
   assert.match(await page.evaluate(async()=>{try{await(window as any).disabledWrite();return 'bad';}catch(e){return String(e);}}),/disabled/);
   assert.equal((await state()).packets.length,0);
-  check('?debug=0 blocks both debug routes/navigation and debug HID helpers, and stays off without the parameter');
+  check('?debug=0 blocks the debug route, navigation and debug HID helpers, and stays off without the parameter');
   assert.deepEqual(errors,[]);
   await report.writeFile(JSON.stringify({scope:'OFFLINE simulated HID only; all150 UI requests checked',checks,errors},null,2));
 }catch(error){

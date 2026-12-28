@@ -4,7 +4,6 @@ import {
   faGear,
   faKeyboard,
   faStethoscope,
-  faDisplay,
   faLightbulb,
 } from '@fortawesome/free-solid-svg-icons';
 import {ConfigurePane} from '../components/panes/configure';
@@ -12,7 +11,6 @@ import {Debug} from '../components/panes/debug';
 import {DesignTab} from '../components/panes/design';
 import {Settings} from '../components/panes/settings';
 import {Test} from '../components/panes/test';
-import {ToffeeTestPane} from '../components/panes/toffee-test';
 import {ErrorsPaneConfig} from '../components/panes/errors';
 import {ToffeeLighting} from '../components/panes/toffee-lighting';
 import {ToffeeDebug} from '../components/panes/toffee-debug';
@@ -65,12 +63,6 @@ export default [
   }, {
     key: 'toffee-debug', component: ToffeeDebug, icon: faBug,
     path: MEASUREMENT_PATH, title: 'Lighting Debug',
-  }, {
-    key: 'toffee-test',
-    component: ToffeeTestPane,
-    icon: faDisplay,
-    path: '/toffee-test',
-    title: 'Toffee Test [DEPRECATED]',
   }] : []),
   ErrorsPaneConfig,
 ];

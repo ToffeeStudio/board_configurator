@@ -39,7 +39,7 @@ page.setDefaultTimeout(20000);
 page.on('pageerror', (error: Error) => errors.push(error.message));
 const check = (message: string) => {checks.push(message); console.info('EMULATED BOARD PASS:', message);};
 const text = (value: string) => page.getByText(value, {exact: true});
-const DEBUG_NAV = ['Key Tester', 'Lighting Debug', 'Toffee Test [DEPRECATED]'];
+const DEBUG_NAV = ['Key Tester', 'Lighting Debug'];
 const nav = (name: string) => text(name).first(); // the sidebar comes first in the page
 const navCount = async () => (await Promise.all(DEBUG_NAV.map(name => text(name).count()))).reduce((a, b) => a + b, 0);
 const physicalCalls = () => page.evaluate(() => ({...(window as any).physicalHidCalls}));
@@ -61,6 +61,7 @@ try {
   await page.goto(new URL('/?debug=1', base).href);
   await text('Connect emulated board').waitFor();
   assert.equal(await navCount(), DEBUG_NAV.length);
+  assert.equal(await page.getByText(/Toffee Test/).count(), 0);
   check('?debug=1 shows "Connect emulated board" under "Connect Keyboard" and the Debug navigation');
 
   await text('Connect emulated board').click();
