@@ -24,6 +24,7 @@ import {
   CSSVarObject,
 } from 'src/utils/keyboard-rendering';
 import styled from 'styled-components';
+import {UnderglowPreview} from '../toffee_studio/halo/underglow-preview';
 import {tabLift} from '../toffee_studio/halo/halo-style';
 import {useLocation} from 'wouter';
 import {ConfigureKeyboard} from '../n-links/keyboard/configure';
@@ -75,7 +76,11 @@ const FixedScreenOverlay = styled.div<{$lighting: boolean}>`
   background-position: center;
   background-repeat: no-repeat;
   
-  /* Animation applied directly here to avoid wrapper stacking context issues with mix-blend-mode */
+  /* Keep the fixed blue bloom in Configure. Lighting paints the selected rear colour here. */
+  ${props => props.$lighting && `
+    clip-path: polygon(27.8% 44%, 28.05% 43.16%, 71.52% 43.16%, 71.79% 44%,
+      71.75% 70.58%, 71.62% 70.78%, 28% 70.78%, 27.86% 70.58%);
+  `}
   ${props => !props.$lighting && tabLift}
 `;
 
@@ -279,6 +284,9 @@ export const CanvasRouter = () => {
               Fixed positioning to not rely on transform: translate.
               This restores mix-blend-mode behavior while keeping animation.
             */}
+            {lighting && layoutStats && !hideTerrainBG && (
+              <UnderglowPreview scale={layoutStats.ratio / 0.95} />
+            )}
             <FixedScreenOverlay $lighting={lighting} style={overlayStyle} key={path} />
             
             <KeyboardGroup

@@ -21,6 +21,7 @@ const LightingPane = styled(Pane)`
   height: auto;
   padding-bottom: 4px;
   overflow: auto;
+  z-index: 3;
   > section { flex-shrink: 0; margin-top: auto; }
   @media (min-width: 1278px) {
     flex-basis: calc(160px + 2 * var(--tile-row));
