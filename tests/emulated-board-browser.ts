@@ -121,7 +121,7 @@ try {
   const solid = page.locator('canvas[data-effect="1"]');
   const frame = (canvas: any) => canvas.evaluate((c: HTMLCanvasElement) =>
     Array.from(c.getContext('2d')!.getImageData(0, Math.floor(c.height / 10), c.width, 1).data));
-  await page.getByText(/Normal firmware saves changes/).waitFor();
+  assert.equal(await page.getByText(/one-second pause|Normal firmware saves changes/).count(), 0);
   await button('Cycle Left–Right').click();
   assert.equal(await button('Expand gallery').count(), 1);
   assert.equal(await page.getByRole('searchbox').count(), 0);

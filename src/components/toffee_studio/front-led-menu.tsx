@@ -46,6 +46,5 @@ export function FrontLedMenu() {
           });
         }}/>}
     </Detail></ControlRow>
-    <p>Per-key brightness scales the front effect. Normal firmware saves after a one-second pause; temporary test firmware does not save.</p>
   </>;
 }
