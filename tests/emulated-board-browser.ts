@@ -236,10 +236,22 @@ try {
   await page.waitForTimeout(300);
   assert.notDeepEqual(await frame(board), reduced[0]);
   assert.deepEqual(await frame(cycle), reduced[1]);
-  await button('Expand gallery').click();
-  assert.equal(await panel.evaluate((el: HTMLElement) => el.getAnimations().length), 0);
-  assert.equal(await panel.locator('[inert]').count(), 0);
-  await button('Done').click();
+  for (const label of ['Expand gallery', 'Done']) {
+    await button(label).click();
+    const heights = await panel.evaluate(async (el: HTMLElement) => {
+      const size = el.getAnimations().find(animation =>
+        (animation.effect as KeyframeEffect).getKeyframes().some(frame => frame.height));
+      if (!size) return [];
+      const frames = (size.effect as KeyframeEffect).getKeyframes();
+      await size.finished;
+      return frames.map(frame => parseFloat(String(frame.height)));
+    });
+    assert.equal(heights.length, 2);
+    assert.ok(label === 'Expand gallery' ? heights[1] > heights[0] : heights[1] < heights[0]);
+    assert.equal(await panel.locator('[inert]').count(), 0);
+  }
+  assert.equal(await button('Play thumbnails').count(), 1);
+  check('Soft Lift expands and closes the gallery with system Reduce Motion on, leaving thumbnail play paused');
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await button('Underglow').click();
   check('Compact selection changes only the front effect. The main preview runs even with reduced motion, thumbnails start paused and the board keeps playing across zones');

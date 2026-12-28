@@ -43,9 +43,7 @@ const Tabs = styled.nav`
     border-radius: 2px;
     background: var(--glow);
     box-shadow: 0 0 10px ${HALO.edge}, 0 0 3px ${HALO.edge};
-    @media (prefers-reduced-motion: no-preference) {
-      transition: left ${lift.tab}ms ${lift.easing}, width ${lift.tab}ms ${lift.easing};
-    }
+    transition: left ${lift.tab}ms ${lift.easing}, width ${lift.tab}ms ${lift.easing};
   }
 `;
 
@@ -366,10 +364,8 @@ function useGalleryLift() {
   const origin = useRef<{height: number; controls: HTMLElement} | null>(null);
   function toggleGallery(next: boolean) {
     if (expanded === next) return;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const bar = panel.current!;
-      origin.current = {height: bar.getBoundingClientRect().height, controls: outgoingControls(bar)};
-    }
+    const bar = panel.current!;
+    origin.current = {height: bar.getBoundingClientRect().height, controls: outgoingControls(bar)};
     setExpanded(next);
   }
   // Measure both layouts. Animating the actual height lets the keyboard's

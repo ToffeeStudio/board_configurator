@@ -126,9 +126,7 @@ const GlowLineContainer = styled.div<{ $position: 'top' | 'bottom' }>`
   position: absolute;
   ${props => props.$position === 'top' ? 'top: 0;' : 'bottom: 0;'}
   height: 1px;
-  @media (prefers-reduced-motion: no-preference) {
-    transition: left ${lift.tab}ms ${lift.easing}, width ${lift.tab}ms ${lift.easing};
-  }
+  transition: left ${lift.tab}ms ${lift.easing}, width ${lift.tab}ms ${lift.easing};
   pointer-events: none;
   display: flex;
   justify-content: center;

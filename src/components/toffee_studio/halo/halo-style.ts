@@ -4,7 +4,7 @@ import {HALO} from 'src/utils/themes';
 
 export {HALO};
 
-// Soft lift, shared by the tray, in-page tabs and menus.
+// Soft Lift always runs for the tray, tabs and menus, independently of system motion settings.
 export const lift = {
   easing: 'cubic-bezier(0.18, 0.78, 0.18, 1)',
   gallery: 260,
@@ -18,17 +18,13 @@ const rise = keyframes`
 `;
 
 export const tabLift = css`
-  @media (prefers-reduced-motion: no-preference) {
-    --lift-distance: 9px;
-    animation: ${rise} ${lift.tab}ms ${lift.easing};
-  }
+  --lift-distance: 9px;
+  animation: ${rise} ${lift.tab}ms ${lift.easing};
 `;
 
 export const menuLift = css`
-  @media (prefers-reduced-motion: no-preference) {
-    --lift-distance: 6px;
-    animation: ${rise} ${lift.menu}ms ${lift.easing};
-  }
+  --lift-distance: 6px;
+  animation: ${rise} ${lift.menu}ms ${lift.easing};
 `;
 
 // Keep native selection, focus and keyboard navigation, including type-ahead.
