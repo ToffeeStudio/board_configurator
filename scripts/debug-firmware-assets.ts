@@ -6,7 +6,8 @@ for (const file of ['manifest.json', 'module-firmware-and-updater.zip', 'README.
   files.set(file, 'standard/' + file);
   files.set('debug/' + file, file);
 }
-for (const file of ['normal.uf2', 'manual.uf2', 'current-unlimited.uf2']) files.set('debug/' + file, file);
+const retiredPaths = ['normal.uf2', 'manual.uf2', 'current-unlimited.uf2'];
+for (const file of retiredPaths) files.set('debug/' + file, file);
 for (const file of ['usb-500ma.uf2', 'toffee-windows-setup-v1.exe', 'flash_module.py', 'led_discovery.py', 'requirements.txt', 'LICENSE'])
   files.set(file, file);
 // Not public/: only the listed release files are served, never the rest of firmware-downloads/.
@@ -27,6 +28,12 @@ export function debugFirmwareAssets(): Plugin {
       });
     },
     generateBundle() {
+      // Render retains removed files from older releases. Overwrite legacy URLs
+      // with a non-UF2 notice so an old link cannot supply a flashable image.
+      for (const file of retiredPaths) this.emitFile({
+        type: 'asset', fileName: 'firmware-downloads/' + file,
+        source: 'This download has been retired. Open /toffee-firmware/ to select firmware.\n',
+      });
       for (const [file, asset] of files) this.emitFile({type: 'asset', fileName: 'firmware-downloads/' + file, source: readFileSync(resolve(root, asset))});
     },
   };

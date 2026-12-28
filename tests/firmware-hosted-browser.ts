@@ -54,6 +54,11 @@ try {
   assert.equal(await page.locator('#firmware-version option').count(), 1);
   checks.push('Debug exposes all four builds and switching it off restores only the 485 mA default');
   assert.equal(requests.some(r => r.includes('normal-index') || r.includes('.glb')), false);
+  for (const file of ['normal.uf2', 'manual.uf2', 'current-unlimited.uf2']) {
+    const oldDownload = await fetch('https://board-configurator.onrender.com' + '/firmware-downloads/' + file);
+    assert.match(await oldDownload.text(), /^This download has been retired/);
+  }
+  checks.push('Legacy public URLs no longer return Debug firmware');
   assert.deepEqual(errors, []);
   await page.screenshot({path: screenshot, fullPage: true});
   console.info(checks.join('\n'));
