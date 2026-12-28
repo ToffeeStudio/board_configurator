@@ -28,8 +28,10 @@ import {HaloHeader} from './components/toffee_studio/halo/halo-header';
 import {getToffeeLighting, resetToffeeLighting} from './store/toffeeLightingSlice';
 import {FrontCanvas} from './components/toffee_studio/halo/front-canvas';
 import styled from 'styled-components';
+import {menuLift} from './components/toffee_studio/halo/halo-style';
 
 const GlobalStyle = createGlobalStyle`
+  .toffee-select__menu { ${menuLift} }
   *:focus {
     outline: none;
   }

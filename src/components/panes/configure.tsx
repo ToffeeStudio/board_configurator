@@ -1,5 +1,5 @@
 import React, {useState, useEffect, useMemo} from 'react';
-import styled, {keyframes} from 'styled-components';
+import styled from 'styled-components';
 import ChippyLoader from '../chippy-loader';
 import {ConfigureBasePane} from './pane';
 import {
@@ -32,7 +32,7 @@ import {getV3MenuComponents} from 'src/store/menusSlice';
 import {getIsMacroFeatureSupported} from 'src/store/macrosSlice';
 import {useAppDispatch} from 'src/store/hooks';
 import { GlowingMenu } from '../toffee_studio/GlowingMenu/GlowingMenu';
-import {glass} from '../toffee_studio/halo/halo-style';
+import {glass, tabLift} from '../toffee_studio/halo/halo-style';
 
 // --- STYLED COMPONENTS MOVED OUTSIDE ---
 
@@ -47,17 +47,6 @@ const HorizontalMenuContainer = styled.div`
   flex-wrap: wrap;
   position: relative;
   z-index: 1;
-`;
-
-const fadeSlideIn = keyframes`
-  0% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
 `;
 
 // Halo Stage glass panel around the selected menu.
@@ -76,7 +65,7 @@ const PaneAnimationGrid = styled(Grid)`
   grid-template-columns: min-content minmax(0, 1fr);
   height: 100%;
   width: 100%;
-  animation: ${fadeSlideIn} 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  ${tabLift}
 `;
 
 // ---------------------------------------
@@ -240,5 +229,5 @@ const ConfigureGrid = () => {
 const PaneAnimationWrapper = styled.div`
   height: 100%;
   width: 100%;
-  animation: ${fadeSlideIn} 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  ${tabLift}
 `;

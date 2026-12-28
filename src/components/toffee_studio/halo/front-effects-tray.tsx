@@ -8,7 +8,7 @@ import {useSize} from 'src/utils/use-size';
 import {FRONT_EFFECTS} from 'src/utils/toffee_studio/lighting-effects';
 import {reactiveFront} from 'src/utils/toffee_studio/front-preview';
 import type {LightingState} from 'src/utils/toffee_studio/hid';
-import {eyebrow, focusRing, HALO} from './halo-style';
+import {eyebrow, focusRing, HALO, pickerLift} from './halo-style';
 import {useFrontPreview} from './use-front-preview';
 
 // Gallery order is independent of firmware IDs. Keep the complete supported
@@ -88,7 +88,7 @@ const Tray = styled.div`
   input, select { height: 38px; padding: 0 10px; color-scheme: dark; }
   input { width: 100%; padding-left: 36px; cursor: text; box-sizing: border-box; }
   input::placeholder { color: ${HALO.muted}; }
-  select { min-width: 150px; }
+  select { min-width: 150px; ${pickerLift} }
   .footer {
     border-top: 1px solid ${HALO.tone}1f;
     margin: 2px -22px -4px;

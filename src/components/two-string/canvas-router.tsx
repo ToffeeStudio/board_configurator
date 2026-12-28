@@ -23,7 +23,8 @@ import {
   calculateKeyboardFrameDimensions,
   CSSVarObject,
 } from 'src/utils/keyboard-rendering';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
+import {tabLift} from '../toffee_studio/halo/halo-style';
 import {useLocation} from 'wouter';
 import {ConfigureKeyboard} from '../n-links/keyboard/configure';
 import {FrontCanvas} from '../toffee_studio/halo/front-canvas';
@@ -48,17 +49,6 @@ export function preloadBoard() {
 // The board (canvas keycaps and case overlay) shows on Configure and, read-only, on Lighting.
 const LIGHTING_PATH = '/toffee-lighting';
 const isBoardPage = (path: string) => path === '/' || path === LIGHTING_PATH;
-
-const fadeSlideIn = keyframes`
-  0% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-`;
 
 const KeyboardBG = styled.div<{
   onClick: () => void;
@@ -87,7 +77,7 @@ const FixedScreenOverlay = styled.div`
   background-repeat: no-repeat;
   
   /* Animation applied directly here to avoid wrapper stacking context issues with mix-blend-mode */
-  animation: ${fadeSlideIn} 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  ${tabLift}
 `;
 
 const PaneAnimationWrapper = styled.div`
@@ -97,7 +87,7 @@ const PaneAnimationWrapper = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  animation: ${fadeSlideIn} 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  ${tabLift}
 `;
 
 // Helper to calculate scaling factors
@@ -224,7 +214,7 @@ export const CanvasRouter = () => {
     const overlayHeight = layoutStats.scaledHeight * 3.46;
 
     // We calculate Top/Left explicitly to avoid using transform: translate(-50%, -50%)
-    // This frees up the transform property for the fadeSlideIn animation.
+    // This frees up the transform property for the tab animation.
     overlayStyle = {
       display: 'block',
       width: overlayWidth,

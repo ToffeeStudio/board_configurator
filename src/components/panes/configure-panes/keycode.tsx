@@ -1,3 +1,4 @@
+import {tabLift} from '../../toffee_studio/halo/halo-style';
 import {FC, useState, useEffect, useMemo} from 'react';
 import styled from 'styled-components';
 import {KeycodeModal} from '../../inputs/custom-keycode-modal';
@@ -81,6 +82,7 @@ const KeycodeWrapper = styled.div<{disabled?: boolean}>`
 `;
 
 const KeycodeContainer = styled.div`
+  ${tabLift}
   padding: 6px 84px;
   /* 
      Large padding allows keys to scroll UP past the fade mask 
@@ -396,7 +398,7 @@ export const KeycodePane: FC = () => {
       <StyledSpanOverflowCell>
         <KeycodePaneContainer>
           {renderCategories()}
-          <KeycodeContainer>
+          <KeycodeContainer key={selectedCategory}>
             {renderSelectedCategory(selectedCategoryKeycodes, selectedCategory)}
           </KeycodeContainer>
         </KeycodePaneContainer>

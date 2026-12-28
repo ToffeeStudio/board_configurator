@@ -149,6 +149,11 @@ try {
 
   const panel = page.locator('section[aria-label="Front Lighting settings"]');
   const family = page.getByRole('combobox', {name: 'Effect family'});
+  await family.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await button('Close gallery').count(), 1);
+  assert.equal(await panel.locator('[inert]').count(), 0);
+  check('Escape closes the effect family menu first. The gallery stays open and the outgoing controls have been removed');
 
   const ids: number[] = [];
   for (;;) {

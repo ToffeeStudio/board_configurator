@@ -89,5 +89,5 @@ const customStyles = {
 };
 
 export const AccentSelect: React.FC<Props> = (props) => (
-  <Select {...props} styles={customStyles} />
+  <Select classNamePrefix="toffee-select" {...props} styles={customStyles} />
 );

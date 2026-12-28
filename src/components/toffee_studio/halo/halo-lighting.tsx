@@ -1,6 +1,6 @@
 // Halo Stage lighting controls: zone tabs for the page header, and one glass control bar with the
 // zone's effect chips, brightness and speed sliders and a hue/saturation picker.
-import {CSSProperties, useEffect, useState} from 'react';
+import {CSSProperties, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKeyboardAPI} from 'src/store/devicesSlice';
@@ -15,7 +15,7 @@ import {themeColour} from 'src/utils/color-math';
 import {FrontEffectsTray} from './front-effects-tray';
 import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
-import {eyebrow, focusRing, glass, glowEdge, HALO} from './halo-style';
+import {eyebrow, focusRing, glass, glowEdge, HALO, lift, pickerLift, tabLift} from './halo-style';
 
 const TABS: {id: LightingTab; label: string; debugOnly?: boolean}[] = [
   {id: 'rear', label: 'Underglow'},
@@ -29,6 +29,21 @@ const NAMES: Record<LightingZone, string> = {rear: 'Underglow', front: 'Front', 
 const Tabs = styled.nav`
   display: flex;
   gap: 24px;
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: var(--tab-left);
+    width: var(--tab-width);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--glow);
+    box-shadow: 0 0 10px ${HALO.edge}, 0 0 3px ${HALO.edge};
+    @media (prefers-reduced-motion: no-preference) {
+      transition: left ${lift.tab}ms ${lift.easing}, width ${lift.tab}ms ${lift.easing};
+    }
+  }
 `;
 
 const Tab = styled.button<{$on: boolean}>`
@@ -45,22 +60,10 @@ const Tab = styled.button<{$on: boolean}>`
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.3s;
+  transition: color ${lift.tab}ms;
   ${focusRing}
   &:hover {
     color: #fff;
-  }
-  &::after {
-    content: '';
-    display: ${(props) => (props.$on ? 'block' : 'none')};
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    border-radius: 2px;
-    background: ${HALO.tone};
-    box-shadow: 0 0 10px ${HALO.edge}, 0 0 3px ${HALO.edge};
   }
 `;
 
@@ -77,8 +80,21 @@ export function LightingZoneTabs() {
   const dispatch = useAppDispatch();
   const {tab} = useAppSelector(getToffeeLighting);
   const colour = themeColour(useAppSelector(getSelectedTheme));
+  const tabs = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = tabs.current!;
+    const active = nav.querySelector<HTMLElement>('[aria-current="page"]')!;
+    function align() {
+      nav.style.setProperty('--tab-left', active.offsetLeft + 'px');
+      nav.style.setProperty('--tab-width', active.offsetWidth + 'px');
+    }
+    align();
+    const resize = new ResizeObserver(align);
+    resize.observe(nav);
+    return () => resize.disconnect();
+  }, [tab]);
   return (
-    <Tabs aria-label="Lighting zones" style={{'--glow': colour} as CSSProperties}>
+    <Tabs ref={tabs} aria-label="Lighting zones" style={{'--glow': colour} as CSSProperties}>
       {TABS.filter((item) => DEBUG_ENABLED || !item.debugOnly).map((item) => (
         <Tab
           key={item.id}
@@ -97,6 +113,10 @@ export function LightingZoneTabs() {
 
 const Bar = styled.section`
   ${glass}
+  ${tabLift}
+  box-sizing: border-box;
+  position: relative;
+  align-content: flex-end;
   background: #0a0c138c;
   border-radius: 20px;
   padding: 16px 22px;
@@ -136,6 +156,7 @@ const Eyebrow = styled.span`
 const EffectSelect = styled.select`
   ${focusRing}
   ${glowEdge}
+  ${pickerLift}
   width: 100%;
   min-height: 44px;
   padding: 0 14px;
@@ -249,10 +270,75 @@ function Slider({label, name, value, colour, onChange}: {
   );
 }
 
+// Fade the old controls out without mounting a second interactive tray or
+// running its preview loop. Cloning a canvas alone does not copy its pixels.
+function outgoingControls(bar: HTMLElement) {
+  const copy = bar.cloneNode(true) as HTMLElement;
+  copy.querySelector('[inert]')?.remove();
+  copy.inert = true;
+  copy.setAttribute('aria-hidden', 'true');
+  copy.removeAttribute('aria-label');
+  copy.style.cssText = `
+    position: absolute; inset: auto 0 0; border: none; background: transparent;
+    animation: none; box-shadow: none; backdrop-filter: none; pointer-events: none;
+  `;
+  const tiles = bar.querySelectorAll<HTMLCanvasElement>('canvas[data-effect]');
+  copy.querySelectorAll('canvas').forEach((canvas, index) => {
+    canvas.removeAttribute('data-effect');
+    canvas.getContext('2d')!.drawImage(tiles[index], 0, 0);
+  });
+  return copy;
+}
+
+function useGalleryLift() {
+  const [expanded, setExpanded] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const origin = useRef<{height: number; controls: HTMLElement} | null>(null);
+  function toggleGallery(next: boolean) {
+    if (expanded === next) return;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const bar = panel.current!;
+      origin.current = {height: bar.getBoundingClientRect().height, controls: outgoingControls(bar)};
+    }
+    setExpanded(next);
+  }
+  // Measure both layouts. Animating the actual height lets the keyboard's
+  // existing layout logic keep the case, keycaps and live LED canvas aligned.
+  useLayoutEffect(() => {
+    const from = origin.current;
+    origin.current = null;
+    if (!from) return;
+    const bar = panel.current!;
+    const to = bar.getBoundingClientRect().height;
+    const size = bar.animate(
+      [{height: from.height + 'px', overflow: 'clip'}, {height: to + 'px', overflow: 'clip'}],
+      {duration: lift.gallery, easing: lift.easing},
+    );
+    const distance = expanded ? 14 : -14;
+    const content = Array.from(bar.children, column => column.animate(
+      [{opacity: 0, transform: `translateY(${distance}px)`}, {opacity: 1, transform: 'none'}],
+      {delay: 55, duration: lift.gallery - 55, easing: lift.easing, fill: 'backwards'},
+    ));
+    bar.append(from.controls);
+    const exit = from.controls.animate(
+      [{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateY(${-distance}px)`}],
+      {duration: 127, easing: 'ease-in', fill: 'forwards'},
+    );
+    exit.onfinish = () => from.controls.remove();
+    return () => {
+      exit.cancel();
+      from.controls.remove();
+      size.cancel();
+      content.forEach(animation => animation.cancel());
+    };
+  }, [expanded]);
+  return {expanded, panel, toggleGallery};
+}
+
 function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZone}) {
   const dispatch = useAppDispatch();
   const {capabilities, zones} = useAppSelector(getToffeeLighting);
-  const [expanded, setExpanded] = useState(false);
+  const {expanded, panel, toggleGallery} = useGalleryLift();
   const state = zones![zone];
   const name = NAMES[zone];
   const colour = themeColour(useAppSelector(getSelectedTheme));
@@ -267,11 +353,11 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
   const update = (change: Parameters<typeof updateLightingZone>[2]) =>
     dispatch(updateLightingZone(keyboard, zone, change));
   return (
-    <Bar aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
-      <Column $grow={!expanded ? '2 1 340px' : '1 1 100%'}>
+    <Bar ref={panel} aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
+      <Column $grow={expanded ? '1 1 100%' : '2 1 340px'}>
         {zone === 'front' ? (
           <FrontEffectsTray state={state} count={capabilities!.frontEffects} expanded={expanded}
-            setExpanded={setExpanded} apply={effect => update({effect})} />
+            setExpanded={toggleGallery} apply={effect => update({effect})} />
         ) : qmk ? (
           <>
             <Eyebrow as="label" htmlFor="rear-effect">Underglow effect</Eyebrow>
@@ -354,7 +440,7 @@ export function HaloLightingControls() {
 
   if (!keyboard) return <Bar><Message>Connect and select your board to configure lighting.</Message></Bar>;
   if (tab === 'per-key') {
-    return <Bar aria-label="Per-Key LED settings"><Column $grow="1 1 auto"><FrontLedMenu /></Column></Bar>;
+    return <Bar key={tab} aria-label="Per-Key LED settings"><Column $grow="1 1 auto"><FrontLedMenu /></Column></Bar>;
   }
   if (status === 'error') {
     return (

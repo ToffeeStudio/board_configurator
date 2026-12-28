@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styled, { css } from 'styled-components';
 import { useAppSelector } from 'src/store/hooks';
+import {lift} from '../halo/halo-style';
 import { getSelectedTheme } from 'src/store/settingsSlice';
 
 interface MenuProps {
@@ -103,7 +104,7 @@ const MenuItem = styled.div<{ $isActive: boolean; $fontSize?: string }>`
   font-size: ${props => props.$fontSize || '18px'};
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.3s ease;
+  transition: color ${lift.tab}ms ease;
   user-select: none;
   color: ${props => props.$isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.5)'};
   
@@ -125,7 +126,9 @@ const GlowLineContainer = styled.div<{ $position: 'top' | 'bottom' }>`
   position: absolute;
   ${props => props.$position === 'top' ? 'top: 0;' : 'bottom: 0;'}
   height: 1px;
-  transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: left ${lift.tab}ms ${lift.easing}, width ${lift.tab}ms ${lift.easing};
+  }
   pointer-events: none;
   display: flex;
   justify-content: center;
