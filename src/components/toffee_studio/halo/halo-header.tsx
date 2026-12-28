@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import {useLocation} from 'wouter';
 import {useContext} from 'react';
 import {FrontCanvas} from './front-canvas';
+import {DEBUG_ENABLED} from 'src/config/debug';
 import PANES from 'src/utils/pane-config';
 import {LightingZoneTabs} from './halo-lighting';
 import {HALO} from './halo-style';
@@ -10,7 +11,9 @@ import {HALO} from './halo-style';
 const LIGHTING_PATH = '/toffee-lighting';
 const SUBTITLES: Record<string, string> = {
   '/': 'Keymap and macros',
-  [LIGHTING_PATH]: '104 LEDs in three zones · changes save after a one-second pause',
+  [LIGHTING_PATH]: DEBUG_ENABLED
+    ? '104 LEDs in three zones · changes save after a one-second pause'
+    : '104 LEDs in three zones',
 };
 
 // One line: the subtitle gives way to the zone tabs on narrow windows.

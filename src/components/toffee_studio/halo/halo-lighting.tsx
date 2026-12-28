@@ -327,11 +327,15 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
                 onChange={(hue, saturation) => update({hue, saturation})} />
             </Column>
           )}
-          <Note>
-            Normal firmware saves changes after a one-second pause. Temporary test firmware does not save.
-            {zone === 'badge' && ' The badge is independent of front and rear lighting.'}
-            {capabilities!.version === 2 && ' Update firmware to unlock reactive front effects and badge animations.'}
-          </Note>
+          {DEBUG_ENABLED && (
+            <Note>
+              Normal firmware saves changes after a one-second pause. Temporary test firmware does not save.
+              {zone === 'badge' && ' The badge is independent of front and rear lighting.'}
+            </Note>
+          )}
+          {capabilities!.version === 2 && (
+            <Note>Update firmware to unlock reactive front effects and badge animations.</Note>
+          )}
         </>
       )}
     </Bar>

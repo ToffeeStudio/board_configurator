@@ -39,6 +39,8 @@ try {
   await page.route(url,(route:any)=>route.fulfill({contentType:'text/html',body:html}));
   await page.goto(url);
   await effects('Underglow').waitFor();
+  const saveNote = page.getByText(/Normal firmware saves changes|Temporary test firmware/);
+  assert.equal(await saveNote.count(),0);
   const before = await snapshot();
   assert.deepEqual(before.packets,[0x85,0x76,0x80,0x8d]);
   check('Initial load reads capability and all three zone states without lighting writes');
