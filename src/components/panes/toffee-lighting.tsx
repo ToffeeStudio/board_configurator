@@ -1,3 +1,4 @@
+import {HALO} from 'src/utils/themes';
 import {FC, useContext} from 'react';
 import {FrontCanvas} from '../toffee_studio/halo/front-canvas';
 import styled from 'styled-components';
@@ -27,16 +28,16 @@ const LightingPane = styled(Pane)<{$front: boolean}>`
     min-height: 0;
     height: auto;
     > * { flex-shrink: 0; }
-    > section[aria-label="Lighting power debug"] > button {
-      border-radius: 8px;
-      border: 1px solid #bca3ff30;
-      padding: 4px 10px;
-      background: #160e26;
-      color: #bfb1d9;
-      font-size: 12px;
-      cursor: pointer;
-    }
   `}
+  > section[aria-label="Lighting power debug"] > button {
+    border-radius: 8px;
+    border: 1px solid ${HALO.tone}30;
+    padding: 4px 10px;
+    background: ${HALO.surface};
+    color: ${HALO.accent};
+    font-size: 12px;
+    cursor: pointer;
+  }
   > section:last-child {
     margin-top: auto;
   }

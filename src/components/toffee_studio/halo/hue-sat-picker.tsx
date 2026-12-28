@@ -5,7 +5,7 @@ import {CSSProperties, KeyboardEvent, PointerEvent, useRef} from 'react';
 import chroma from 'chroma-js';
 import styled from 'styled-components';
 import {zoneHex} from 'src/utils/toffee_studio/lighting-look';
-import {focusRing} from './halo-style';
+import {focusRing, HALO} from './halo-style';
 
 const SWATCHES = [
   ['Violet', '#7b2dff'], ['Lavender', '#b48cff'], ['Magenta', '#ff3dbb'], ['Sunset', '#ff5a1f'],
@@ -44,7 +44,7 @@ const Handle = styled.span`
   height: 18px;
   margin: -9px 0 0 -9px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(10, 6, 20, 0.85), 0 0 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px ${HALO.entry}d9, 0 0 12px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 `;
 
@@ -70,7 +70,7 @@ const Swatch = styled.button<{$on: boolean}>`
     height: 24px;
     border-radius: 50%;
     box-shadow: ${(props) => (props.$on
-      ? '0 0 0 2px #0a0614, 0 0 0 4px #fff, 0 0 14px var(--swatch)'
+      ? `0 0 0 2px ${HALO.entry}, 0 0 0 4px #fff, 0 0 14px var(--swatch)`
       : 'inset 0 0 0 1px rgba(255, 255, 255, 0.25)')};
   }
 `;

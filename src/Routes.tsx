@@ -5,7 +5,6 @@ import LoadingText from './components/loading-text';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { isElectron } from './utils/running-context';
-import { getSelectedTheme } from './store/settingsSlice';
 import { getLoadProgress } from './store/keymapSlice';
 import { getConnectedDevices, getSelectedKeyboardAPI, getSupportedIds, setForceAuthorize } from './store/devicesSlice';
 import {UnconnectedGlobalMenu} from './components/menus/global';
@@ -49,17 +48,6 @@ const MainContent = styled.div`
   /* clip, not hidden: the case overlay is wider than this area, and focus must not scroll to it. */
   overflow: clip;
 `
-
-const defaultGlowColors = [
-  '#7b4dff', // 0: buttonShineLeft (Purple)
-  '#00e5ff', // 1: buttonShineRight (Cyan)
-  '#7b4dff', // 2: buttonGlowStart (Purple)
-  '#00e5ff', // 3: buttonGlowEnd (Cyan)
-  '#00c6ff', // 4: Border gradient / Glow Container bottom glow (Bright Blue)
-  '#1a1d2e', // 5: Glow Container background (Dark Blue/Purple)
-  '#2c2f48', // 6: buttonBackground (Slightly Lighter Dark Blue/Purple)
-  '#0f101c', // 7: buttonShadow (Very Dark Blue/Purple)
-];
 
 const LoaderPane = styled(CenterPane)`
   display: flex;
@@ -108,7 +96,6 @@ const Loader: React.FC = () => {
               dispatch(setForceAuthorize(true));
               dispatch(reloadConnectedDevices());
             }}
-            colors={defaultGlowColors}
             sx={{ fontSize: '1rem', minWidth: '180px', fontWeight: 500 }}
           >
             Connect Keyboard

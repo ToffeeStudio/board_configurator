@@ -13,18 +13,9 @@ interface GlowToggleProps {
 const GlowToggle: React.FC<GlowToggleProps> = ({ value, onChange, className, style }) => {
   const theme = useAppSelector(getSelectedTheme);
 
-  // Eclipse Halo Style Configuration
-  
-  // [5] = Glow Container background (Dark Blue/Purple) -> Used for Knob Fill
-  const knobBg = theme?.glow?.[5] || '#1a1d2e';
-  
-  // Structural Border Color (#3B2F63). 
-  // Used for the Knob Border (inactive) AND the Track to ensure visibility.
-  // This fixes the issue where theme.glow[6] (#2c2f48) was too faded against black.
-  const structureColor = '#3B2F63';
-  
-  // [0] = buttonShineLeft (Purple) -> Used for Halo/Active Border
-  const glowColor = theme?.glow?.[0] || '#7b4dff';
+  const knobBg = theme.glow[5];
+  const structureColor = theme.glow[4];
+  const glowColor = theme.glow[0];
 
   return (
     <ToggleWrapper

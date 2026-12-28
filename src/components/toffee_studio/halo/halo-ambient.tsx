@@ -3,9 +3,7 @@
 // board's lighting; Ethan asked for one fixed colour (2 Nov). Display only.
 import type {CSSProperties} from 'react';
 import styled from 'styled-components';
-import {useAppSelector} from 'src/store/hooks';
-import {getSelectedTheme} from 'src/store/settingsSlice';
-import {themeColour} from 'src/utils/color-math';
+import {HALO} from './halo-style';
 
 const BLOBS: {zone: string; opacity: number; place: CSSProperties}[] = [
   {zone: 'rear', opacity: 0.3, place: {left: '22%', right: '6%', bottom: '-22%', height: '62%'}},
@@ -19,7 +17,7 @@ const Layer = styled.div`
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #050308;
+  background: ${HALO.base};
 `;
 
 const Blob = styled.div`
@@ -29,11 +27,10 @@ const Blob = styled.div`
 `;
 
 export function HaloAmbient() {
-  const colour = themeColour(useAppSelector(getSelectedTheme));
   return (
     <Layer aria-hidden="true" data-testid="halo-ambient">
       {BLOBS.map(({zone, opacity, place}) => (
-        <Blob key={zone} data-zone={zone} style={{...place, opacity, backgroundColor: colour}} />
+        <Blob key={zone} data-zone={zone} style={{...place, opacity, backgroundColor: HALO.ambient}} />
       ))}
     </Layer>
   );

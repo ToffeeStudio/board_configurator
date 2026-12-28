@@ -15,8 +15,8 @@ const GlowContainer: React.FC<GlowContainerProps> = ({ style, children }) => {
   
   // Mapped to the index used in your Product Configurator
   // [4] = Border/Glow Color, [5] = Background Color
-  const borderCol = theme?.glow?.[4] || '#3B2F63'; 
-  const backgroundCol = theme?.glow?.[5] || '#020112';
+  const borderCol = theme.glow[4];
+  const backgroundCol = theme.glow[5];
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);

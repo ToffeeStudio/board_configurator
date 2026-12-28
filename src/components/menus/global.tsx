@@ -46,8 +46,8 @@ const Brand = styled.div`
     width: 26px;
     height: 26px;
     border-radius: 8px;
-    background: linear-gradient(135deg, ${HALO.lavender}, #7800f5);
-    box-shadow: 0 0 14px rgba(120, 0, 245, 0.6);
+    background: linear-gradient(135deg, #fff, ${HALO.accent} 36%, ${HALO.edge});
+    box-shadow: 0 0 14px ${HALO.edge}87;
   }
 `;
 
@@ -70,7 +70,7 @@ const NavItem = styled.button<{$on: boolean}>`
   box-sizing: border-box;
   border-radius: 12px;
   border: 1px solid ${HALO.line};
-  background: rgba(9, 4, 30, 0.6);
+  background: #090a0fcc;
   color: ${HALO.text};
   font-size: 15px;
   font-weight: 600;
@@ -79,7 +79,7 @@ const NavItem = styled.button<{$on: boolean}>`
   transition: border-color 0.2s, box-shadow 0.2s;
   ${focusRing}
   &:hover {
-    border-color: #5a4796;
+    border-color: ${HALO.ambient};
   }
   svg {
     width: 18px;
@@ -102,7 +102,7 @@ const StatusDot = styled.span<{$on: boolean}>`
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: ${(props) => (props.$on ? '#3ee08a' : '#5d5675')};
+  background: ${(props) => (props.$on ? '#3ee08a' : HALO.ambient)};
   box-shadow: ${(props) => (props.$on ? '0 0 8px #3ee08a' : 'none')};
 `;
 

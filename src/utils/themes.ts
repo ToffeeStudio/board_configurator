@@ -1,4 +1,3 @@
-import {THEMES as REMOTETHEMES} from '@the-via/reader';
 import {KeyColorPair} from 'src/types/keyboard-rendering';
 
 export type Theme = {
@@ -8,31 +7,39 @@ export type Theme = {
   glow: string[];
 };
 
+// Ice, 30% tint. The accent is 70% white and 30% #249fff in sRGB.
+// Keep the ambient light dimmer than the control highlights on the near-black base.
+export const HALO = {
+  base: '#050308',
+  text: '#f4f7fb',
+  muted: '#a4adbb',
+  label: '#9aa5b5',
+  accent: '#bde2ff',
+  onAccent: '#0b1119',
+  edge: '#7cc3ff',
+  tone: '#9bd2ff',
+  ambient: '#3b5c87',
+  line: '#2b3947',
+  track: '#283441',
+  entry: '#080a10',
+  selected: '#1b242e',
+  surface: '#0c0e14',
+};
+
+// All VIA key palettes use the same Toffee control colours. The glow controls
+// read the shine pair, glow pair, border, panel, button and shadow in this order.
+const controlGlow = [
+  HALO.edge + '80', HALO.accent + 'a6', HALO.edge, HALO.accent,
+  HALO.line, HALO.entry, HALO.surface, HALO.edge + '26',
+];
+
 export const THEMES = {
   ...{
     OLIVIA_DARK: {
-      alpha: {
-        c: '#242233', // Deep, low-key purple-grey
-        t: 'rgba(229, 210, 250)', // White legends
-      },
-      mod: {
-        c: '#242233', // Matches alpha
-        t: '#FFFFFF',
-      },
-      accent: {
-        c: 'rgba(120, 0, 245, 0.5)',
-        t: 'rgba(200, 148, 255, 0.65)',
-      },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      alpha: {c: '#1c242a', t: '#dce7f0'},
+      mod: {c: '#1c242a', t: '#ffffff'},
+      accent: {c: HALO.accent, t: HALO.onAccent},
+      glow: controlGlow,
     },
     OLIVE: {
       alpha: {
@@ -47,16 +54,7 @@ export const THEMES = {
         c: '#9DA183',
         t: '#66665A',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     OLIVE_DARK: {
       alpha: {
@@ -71,16 +69,7 @@ export const THEMES = {
         c: '#9DA183',
         t: '#66665A',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     OLNY: {
       alpha: {
@@ -95,16 +84,7 @@ export const THEMES = {
         t: '#c20018',
         c: '#cfa174',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     GREG: {
       alpha: {
@@ -119,16 +99,7 @@ export const THEMES = {
         c: '#171718',
         t: '#393b3b',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     CARBON_BLACK_A: {
       alpha: {
@@ -143,16 +114,7 @@ export const THEMES = {
         c: '#e66b67',
         t: '#f3f3f3',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     CARBON_BLACK_B: {
       alpha: {
@@ -167,16 +129,7 @@ export const THEMES = {
         c: '#e66b67',
         t: '#f3f3f3',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     SILVER_GREY_A: {
       alpha: {
@@ -191,16 +144,7 @@ export const THEMES = {
         c: '#e8db5d',
         t: '#3d3125',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     SILVER_GREY_B: {
       alpha: {
@@ -215,16 +159,7 @@ export const THEMES = {
         c: '#e8db5d',
         t: '#3d3125',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     NAVY_BLUE_A: {
       alpha: {
@@ -239,16 +174,7 @@ export const THEMES = {
         c: '#4dcfe0',
         t: '#f3f3f3',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     NAVY_BLUE_B: {
       alpha: {
@@ -263,16 +189,7 @@ export const THEMES = {
         c: '#4dcfe0',
         t: '#f3f3f3',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     FENDAI: {
       alpha: {
@@ -287,16 +204,7 @@ export const THEMES = {
         c: '#fc5d75',
         t: '#56395c',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     HONEY_MILK: {
       alpha: {
@@ -311,16 +219,7 @@ export const THEMES = {
         c: '#f8b140',
         t: '#07010f',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     MATCHA: {
       alpha: {
@@ -335,16 +234,7 @@ export const THEMES = {
         c: '#828572',
         t: '#4e475c',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     BLACK_GREY: {
       alpha: {
@@ -359,16 +249,7 @@ export const THEMES = {
         c: '#364352',
         t: '#eff3f2',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     WHITE_GREEN: {
       alpha: {
@@ -383,16 +264,7 @@ export const THEMES = {
         c: '#275c65',
         t: '#d0eae8',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     WHITE: {
       alpha: {
@@ -407,16 +279,7 @@ export const THEMES = {
         c: '#fefefe',
         t: '#272727',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     BLACK: {
       alpha: {
@@ -431,16 +294,7 @@ export const THEMES = {
         c: '#272727',
         t: '#fefefe',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     BLACK_AND_WHITE: {
       alpha: {
@@ -455,16 +309,7 @@ export const THEMES = {
         c: '#272727',
         t: '#fefefe',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
     },
     CLASSIC_GREY: {
       alpha: {
@@ -479,19 +324,8 @@ export const THEMES = {
         c: '#a0a0a0',
         t: '#1a1a1a',
       },
-      glow: [
-        "rgba(120, 0, 245, 0.5)",
-        "rgba(200, 148, 255, 0.65)",
-        "#B000E8",
-        "#009FFD",
-        "#3B2F63",
-        "#020112",
-        "#09041E",
-        "rgba(33, 4, 104, 0.2)"
-      ],
+      glow: controlGlow,
 
     },
   },
-  // Removed remote themes from @the-via/reader to enforce local theme structure
-  // ...REMOTETHEMES,
 };

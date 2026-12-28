@@ -4,18 +4,18 @@ export type KeycapLook = {top: string; skirt: string; legend: string};
 
 export const DOLCH: Record<'base' | 'accent', KeycapLook> = {
   base: {
-    top: 'linear-gradient(180deg, #2b2940, #232133)',
-    skirt: 'linear-gradient(90deg, #2b2939 0%, #1e1c2a 12%, #1b1926 88%, #131220 100%)',
-    legend: '#cbc4e6',
+    top: 'linear-gradient(180deg, #1c242a, #131b1e)',
+    skirt: 'linear-gradient(90deg, #1e2228 0%, #0e1316 12%, #0b0f13 88%, #02060b 100%)',
+    legend: '#dce7f0',
   },
   accent: {
-    top: 'linear-gradient(180deg, #a194e4, #8a7dd0)',
-    skirt: 'linear-gradient(90deg, #8d7fd2 0%, #7668bb 12%, #6e61b0 88%, #5d519c 100%)',
-    legend: '#1e1a33',
+    top: 'linear-gradient(180deg, #99b4ca, #7b97af)',
+    skirt: 'linear-gradient(90deg, #7e9ab2 0%, #627d95 12%, #59748a 88%, #466074 100%)',
+    legend: '#0b1319',
   },
 };
 
-// The lavender doubleshots sit on the physical Esc and Enter keys (Module matrix row,col),
+// The ice blue doubleshots sit on the physical Esc and Enter keys (Module matrix row,col),
 // whatever those keys are mapped to.
 const ACCENT_KEYS = ['0,0', '4,6'];
 export const dolchLook = (key: {row: number; col: number}) =>

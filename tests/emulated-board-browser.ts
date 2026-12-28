@@ -87,18 +87,20 @@ try {
   await page.getByRole('button', {name: 'Debug: current budget'}).waitFor();
   await brightness(180);
   await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 66);
-  // Fixed theme purple, not the emulated underglow's cyan-blue.
+  // Keep the darker ambient blue independent of the emulated LED values.
   const ambient = await page.evaluate(() =>
     [...document.querySelectorAll('[data-zone]')].map((blob) => getComputedStyle(blob).backgroundColor));
-  assert.deepEqual(ambient, ['rgb(120, 0, 245)', 'rgb(120, 0, 245)', 'rgb(120, 0, 245)']);
-  // C02 Dolch caps: lavender faces on the physical Esc and Enter only, and the theme glow.
+  assert.equal(await page.getByTestId('halo-ambient').evaluate((el: HTMLElement) =>
+    getComputedStyle(el).backgroundColor), 'rgb(5, 3, 8)');
+  assert.deepEqual(ambient, ['rgb(59, 92, 135)', 'rgb(59, 92, 135)', 'rgb(59, 92, 135)']);
+  // C02 Dolch caps: ice blue faces on the physical Esc and Enter only, and the theme glow.
   const faces = await page.evaluate(() => [...document.querySelectorAll('canvas')]
     .map((canvas) => getComputedStyle(canvas.parentElement!).backgroundImage));
-  assert.equal(faces.filter((face) => face.includes('rgb(161, 148, 228)')).length, 2);
-  assert.equal(faces.filter((face) => face.includes('rgb(43, 41, 64)')).length, faces.length - 2);
+  assert.equal(faces.filter((face) => face.includes('rgb(153, 180, 202)')).length, 2);
+  assert.equal(faces.filter((face) => face.includes('rgb(28, 36, 42)')).length, faces.length - 2);
   assert.equal(await page.evaluate(() =>
-    getComputedStyle(document.querySelector('canvas')!).getPropertyValue('--key-glow').trim()), '#7800f5');
-  check('Lighting page shows the board (66 Dolch keys, lavender Esc and Enter, theme glow) and reads the emulated underglow; the background stays theme purple; Per-Key LED and the power panel show in Debug; URL keeps ?debug=1');
+    getComputedStyle(document.querySelector('canvas')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
+  check('Lighting page shows the board (66 Dolch keys, ice blue Esc and Enter, theme glow) and reads the emulated underglow; the background stays ice blue; Per-Key LED and the power panel show in Debug; URL keeps ?debug=1');
 
   const effect = page.getByRole('combobox', {name: 'Underglow effect'});
   assert.deepEqual(await effect.locator('option').allTextContents(), QMK_UNDERGLOW.map(e => e.label));
@@ -155,6 +157,8 @@ try {
   check('The gallery pages through all 45 effects once, filters and cancels without changing the emulated board');
 
   await button('Cycle Left–Right').click();
+  assert.equal(await button('Use effect').evaluate((el: HTMLElement) =>
+    getComputedStyle(el).backgroundColor), 'rgb(189, 226, 255)');
   await button('Use effect').click();
   await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('toffee-emulated-board')!).front[0] === 4);
   assert.deepEqual(await emulatedState(), {...original, front: [4, ...original.front.slice(1)]});

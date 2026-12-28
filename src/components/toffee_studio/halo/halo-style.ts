@@ -1,30 +1,23 @@
-// Shared look for the Halo Stage UI (01 Halo Stage, 17 Oct prototypes): slightly frosted glass,
-// violet-to-lavender edges and Montserrat on a near-black ground.
+// Halo Stage surfaces and interaction states.
 import {css} from 'styled-components';
+import {HALO} from 'src/utils/themes';
 
-export const HALO = {
-  text: '#f3efff',
-  muted: '#a79fc4',
-  label: '#8f86b0',
-  line: '#3b2f63',
-  lavender: '#c8a8ff',
-};
+export {HALO};
 
 export const glass = css`
-  background: rgba(14, 9, 30, 0.5);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid rgba(190, 160, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0, 0, 0, 0.35);
+  background: ${HALO.surface}80;
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(20px) saturate(130%);
+  border: 1px solid ${HALO.tone}2b;
+  box-shadow: inset 0 1px 0 #ffffff0e, 0 24px 60px #0005;
 `;
 
-// The selected state of sidebar items and effect chips.
 export const glowEdge = css`
   color: #fff;
   border-color: transparent;
-  background: linear-gradient(rgba(16, 7, 46, 0.94), rgba(16, 7, 46, 0.94)) padding-box,
-    linear-gradient(90deg, rgba(120, 0, 245, 0.9), rgba(200, 148, 255, 0.9)) border-box;
-  box-shadow: 0 0 22px rgba(120, 0, 245, 0.35);
+  background: linear-gradient(${HALO.selected}, #0c1017) padding-box,
+    linear-gradient(95deg, ${HALO.edge}, ${HALO.accent}) border-box;
+  box-shadow: 0 0 22px ${HALO.edge}3d;
 `;
 
 export const eyebrow = css`
@@ -37,7 +30,7 @@ export const eyebrow = css`
 
 export const focusRing = css`
   &:focus-visible {
-    outline: 2px solid ${HALO.lavender};
+    outline: 2px solid ${HALO.accent};
     outline-offset: 2px;
   }
 `;

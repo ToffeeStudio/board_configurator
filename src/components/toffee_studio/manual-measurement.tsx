@@ -1,3 +1,4 @@
+import {HALO} from 'src/utils/themes';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import styled from 'styled-components';
 import {DEBUG_ENABLED} from '../../config/debug';
@@ -10,30 +11,31 @@ import {PowerDebug} from './power-debug';
 
 const Page = styled.div`
   height: 100%; overflow-y: auto; padding: 0 28px 28px; box-sizing: border-box;
-  background: #0c0b12; color: #eeeaf7; position: relative; z-index: 4;
+  background: ${HALO.base}; color: ${HALO.text}; position: relative; z-index: 4;
   font-size: 15px; line-height: 1.5;
   h1 {font-size: 28px; margin: 0 0 4px;} h2 {font-size: 18px; margin: 0 0 12px;}
-  p {margin: 6px 0 14px; font-size: 15px;} small {color: #b7b0c8;}
-  .toolbar {position: sticky; top: 0; z-index: 2; background: #0c0b12; padding: 20px 0 12px; border-bottom: 1px solid #383144;}
-  section.card {border: 1px solid #383144; border-radius: 12px; padding: 20px; margin: 16px 0; background: #14111e;}
+  p {margin: 6px 0 14px; font-size: 15px;} small {color: ${HALO.muted};}
+  .toolbar {position: sticky; top: 0; z-index: 2; background: ${HALO.base}; padding: 20px 0 12px; border-bottom: 1px solid ${HALO.line};}
+  section.card {border: 1px solid ${HALO.line}; border-radius: 12px; padding: 20px; margin: 16px 0; background: ${HALO.surface};}
   .row {display: flex; gap: 10px; flex-wrap: wrap; align-items: center;}
   .warning {color: #ffd99a; border-left: 3px solid #dfaa53; padding: 8px 12px; background: #282014;}
   .error {color: #ffb9b9; padding: 12px; border: 1px solid #944d56; border-radius: 8px;}
-  button, input {font: inherit; color: inherit; border: 1px solid #595065; border-radius: 7px; background: #221b30; padding: 9px 12px;}
-  input {background: #0e0b15; box-sizing: border-box;}
+  button, input {font: inherit; color: inherit; border: 1px solid ${HALO.ambient}; border-radius: 7px; background: ${HALO.selected}; padding: 9px 12px;}
+  input {background: ${HALO.entry}; box-sizing: border-box;}
   label {display: block; margin: 10px 0;} label span {display: block; margin-bottom: 5px;}
-  button {cursor: pointer;} button:hover:not(:disabled) {border-color: #bea0ff; background: #473266;}
+  button {cursor: pointer;} button:hover:not(:disabled) {border-color: ${HALO.accent}; background: ${HALO.track};}
   button:disabled {opacity: .42; cursor: not-allowed;}
-  button.primary {background: #6745a0; border-color: #a284d4; font-weight: 600;}
+  button.primary:hover:not(:disabled) {background: ${HALO.tone};}
+  button.primary {background: ${HALO.accent}; color: ${HALO.onAccent}; border-color: ${HALO.accent}; font-weight: 600;}
   button.stop {background: #572633; border-color: #dc8194; font-weight: 700; padding: 12px 20px;}
-  button:focus-visible, input:focus-visible {outline: 2px solid #d0b9ff; outline-offset: 3px;}
+  button:focus-visible, input:focus-visible {outline: 2px solid ${HALO.accent}; outline-offset: 3px;}
   .table-scroll {overflow-x: auto;} table {border-collapse: collapse; width: 100%; text-align: left;}
   table[aria-label="Fixed measurement states"] td:nth-child(2) {min-width: 280px;}
-  a {color: #c4a6ff;}
-  th, td {padding: 12px; border-bottom: 1px solid #393143; vertical-align: middle;}
-  th {color: #bfb2d6; font-weight: 500;} td small {display: block;}
-  tr.active {background: #2e223e;} .measurement input {width: 110px;}
-  .nowrap {white-space: nowrap;} .summary {color: #cabcdf;}
+  a {color: ${HALO.accent};}
+  th, td {padding: 12px; border-bottom: 1px solid ${HALO.line}; vertical-align: middle;}
+  th {color: ${HALO.muted}; font-weight: 500;} td small {display: block;}
+  tr.active {background: ${HALO.track};} .measurement input {width: 110px;}
+  .nowrap {white-space: nowrap;} .summary {color: ${HALO.muted};}
   @media(max-width: 1050px) {padding: 0 16px 16px; .toolbar {padding-top: 16px;} h1 {font-size: 24px;}}
 `;
 type Props = {device: HIDDevice | null; onConnect: () => void};

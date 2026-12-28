@@ -1,3 +1,4 @@
+import {HALO} from 'src/utils/themes';
 import React, { useState, useEffect, useMemo } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { useAppDispatch, useAppSelector } from 'src/store/hooks';
@@ -62,15 +63,15 @@ const TogglePillWrapper = styled.label<{ $active: boolean }>`
   transition: all 0.3s ease;
   
   /* Off State */
-  background: #1a1d2e; 
-  border: 1px solid #3B2F63; 
+  background: ${HALO.surface};
+  border: 1px solid ${HALO.line};
   box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
 
   /* On State */
   ${props => props.$active && css`
-    background: linear-gradient(90deg, #7b4dff, #00e5ff);
+    background: linear-gradient(90deg, ${HALO.edge}, ${HALO.accent});
     border-color: transparent;
-    box-shadow: 0 0 15px rgba(123, 77, 255, 0.4); // Outer glow
+    box-shadow: 0 0 15px ${HALO.edge}66; // Outer glow
   `}
 `;
 
@@ -97,22 +98,22 @@ const ToggleCyberWrapper = styled.label<{ $active: boolean }>`
   width: 54px;
   height: 26px;
   cursor: pointer;
-  background: #0f101c;
-  border: 1px solid #3B2F63;
+  background: ${HALO.entry};
+  border: 1px solid ${HALO.line};
   border-radius: 4px;
   overflow: hidden;
   transition: all 0.3s ease;
 
   ${props => props.$active && css`
-    border-color: #00e5ff;
-    box-shadow: 0 0 8px rgba(0, 229, 255, 0.15);
+    border-color: ${HALO.accent};
+    box-shadow: 0 0 8px ${HALO.accent}26;
     
     /* Inner glow wash */
     &::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(123, 77, 255, 0.2), rgba(0, 229, 255, 0.2));
+      background: linear-gradient(90deg, ${HALO.edge}33, ${HALO.accent}33);
     }
   `}
 `;
@@ -123,7 +124,7 @@ const ToggleCyberKnob = styled.span<{ $active: boolean }>`
   left: 2px;
   width: 24px;
   height: 20px;
-  background: #2c2f48;
+  background: ${HALO.selected};
   border-radius: 2px;
   border: 1px solid #555;
   z-index: 2;
@@ -149,7 +150,7 @@ const ToggleCyberKnob = styled.span<{ $active: boolean }>`
     border-color: #fff;
     
     &::before, &::after {
-      background: #7b4dff;
+      background: ${HALO.edge};
     }
   `}
 `;
@@ -169,7 +170,7 @@ const ToggleEclipseWrapper = styled.label`
     left: 0;
     width: 100%;
     height: 4px;
-    background: #3B2F63;
+    background: ${HALO.line};
     border-radius: 4px;
     transform: translateY(-50%);
   }
@@ -182,8 +183,8 @@ const ToggleEclipseKnob = styled.span<{ $active: boolean }>`
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #1a1d2e;
-  border: 1.5px solid #3B2F63; 
+  background: ${HALO.surface};
+  border: 1.5px solid ${HALO.line};
   box-sizing: border-box;
   
   transition: all 0.2s ease-out; 
@@ -191,9 +192,9 @@ const ToggleEclipseKnob = styled.span<{ $active: boolean }>`
 
   ${props => props.$active && css`
     transform: translateX(24px);
-    background: #1a1d2e; 
-    border-color: color-mix(in srgb, #ffffff 30%, #7b4dff);
-    box-shadow: 0 0 10px #7b4dff; 
+    background: ${HALO.surface};
+    border-color: color-mix(in srgb, #ffffff 30%, ${HALO.edge});
+    box-shadow: 0 0 10px ${HALO.edge};
   `}
 `;
 
@@ -221,7 +222,7 @@ const NeonRange = styled(BaseRange)<{ $percent: number }>`
     height: 6px;
     border-radius: 3px;
     /* Dynamic background gradient based on value */
-    background: linear-gradient(to right, #7b4dff 0%, #00e5ff ${props => props.$percent}%, #1a1d2e ${props => props.$percent}%, #1a1d2e 100%);
+    background: linear-gradient(to right, ${HALO.edge} 0%, ${HALO.accent} ${props => props.$percent}%, ${HALO.surface} ${props => props.$percent}%, ${HALO.surface} 100%);
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
   }
 
@@ -233,13 +234,13 @@ const NeonRange = styled(BaseRange)<{ $percent: number }>`
     border-radius: 50%;
     background: #ffffff;
     margin-top: -6px; /* Center on track */
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.8);
+    box-shadow: 0 0 10px ${HALO.accent}cc;
     transition: transform 0.1s ease;
   }
 
   &:active::-webkit-slider-thumb {
     transform: scale(1.2);
-    box-shadow: 0 0 15px rgba(123, 77, 255, 1);
+    box-shadow: 0 0 15px ${HALO.edge}ff;
   }
 `;
 
@@ -249,16 +250,16 @@ const CyberRange = styled(BaseRange)<{ $percent: number }>`
   &::-webkit-slider-runnable-track {
     width: 100%;
     height: 12px;
-    border: 1px solid #3B2F63;
+    border: 1px solid ${HALO.line};
     background: 
       repeating-linear-gradient(
         90deg,
-        #1a1d2e,
-        #1a1d2e 2px,
+        ${HALO.surface},
+        ${HALO.surface} 2px,
         transparent 2px,
         transparent 4px
       ),
-      linear-gradient(to right, rgba(0, 229, 255, 0.2) 0%, rgba(0, 229, 255, 0.2) ${props => props.$percent}%, transparent ${props => props.$percent}%);
+      linear-gradient(to right, ${HALO.accent}33 0%, ${HALO.accent}33 ${props => props.$percent}%, transparent ${props => props.$percent}%);
   }
 
   /* Thumb */
@@ -266,10 +267,10 @@ const CyberRange = styled(BaseRange)<{ $percent: number }>`
     -webkit-appearance: none;
     height: 16px;
     width: 8px;
-    background: #0f101c;
-    border: 1px solid #00e5ff;
+    background: ${HALO.entry};
+    border: 1px solid ${HALO.accent};
     margin-top: -3px;
-    box-shadow: 0 0 5px #00e5ff;
+    box-shadow: 0 0 5px ${HALO.accent};
   }
 `;
 
@@ -279,7 +280,7 @@ const EclipseRange = styled(BaseRange)<{ $percent: number }>`
   &::-webkit-slider-runnable-track {
     width: 100%;
     height: 4px;
-    background: #3B2F63; /* The structural color */
+    background: ${HALO.line}; /* The structural color */
     border-radius: 4px;
   }
 
@@ -289,17 +290,17 @@ const EclipseRange = styled(BaseRange)<{ $percent: number }>`
     height: 24px;
     width: 24px;
     border-radius: 50%;
-    background: #1a1d2e;
-    border: 1.5px solid #3B2F63;
+    background: ${HALO.surface};
+    border: 1.5px solid ${HALO.line};
     margin-top: -10px; /* (24 - 4) / 2 */
     transition: all 0.2s ease-out;
     box-shadow: 0 0 0 rgba(0,0,0,0); /* No glow by default */
   }
 
-  /* On Hover/Active: Show the purple halo and light up border */
+  /* On Hover/Active: Show the halo and light up border */
   &:hover::-webkit-slider-thumb, &:active::-webkit-slider-thumb {
-    border-color: color-mix(in srgb, #ffffff 30%, #7b4dff);
-    box-shadow: 0 0 10px #7b4dff;
+    border-color: color-mix(in srgb, #ffffff 30%, ${HALO.edge});
+    box-shadow: 0 0 10px ${HALO.edge};
   }
 `;
 
@@ -559,7 +560,7 @@ export const ToffeeTestPane: React.FC = () => {
       />
 
       {/* --- EXPERIMENTAL TOGGLES SECTION --- */}
-      <div style={{ border: '1px solid #3B2F63', padding: '20px', borderRadius: '8px', background: '#0f101c' }}>
+      <div style={{ border: `1px solid ${HALO.line}`, padding: '20px', borderRadius: '8px', background: HALO.entry }}>
         <h2 style={{marginTop: 0, marginBottom: '20px', color: '#fff'}}>Experimental Toggle Styles</h2>
         <div style={{ display: 'flex', alignItems: 'center', gap: '40px', flexWrap: 'wrap' }}>
           
@@ -591,7 +592,7 @@ export const ToffeeTestPane: React.FC = () => {
       </div>
 
       {/* --- EXPERIMENTAL SLIDERS SECTION --- */}
-      <div style={{ border: '1px solid #3B2F63', padding: '20px', borderRadius: '8px', background: '#0f101c', marginTop: '20px' }}>
+      <div style={{ border: `1px solid ${HALO.line}`, padding: '20px', borderRadius: '8px', background: HALO.entry, marginTop: '20px' }}>
         <h2 style={{marginTop: 0, marginBottom: '20px', color: '#fff'}}>Experimental Slider Styles</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
           

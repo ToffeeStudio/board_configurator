@@ -100,10 +100,10 @@ try {
   const box = (await wheel.boundingBox())!;
   await page.mouse.click(box.x+box.width/2,box.y+2); // top edge: red, full saturation
   await page.waitForFunction(()=>{const r=(window as any).groupFixture.rear;return r[3]===0&&r[4]>=245;});
-  // The background, tabs and sliders keep the theme purple (#7800f5) whatever the zone colour.
-  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('[data-zone=rear]')!).backgroundColor),'rgb(120, 0, 245)');
-  assert.equal(await page.getByRole('navigation',{name:'Lighting zones'}).evaluate((el:HTMLElement)=>el.style.getPropertyValue('--glow')),'#7800f5');
-  check('Underglow swatch, wheel keys and wheel pointer send hue/saturation; the background and tabs stay theme purple');
+  // The ambient blue and highlight stay fixed when the zone colour changes.
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('[data-zone=rear]')!).backgroundColor),'rgb(59, 92, 135)');
+  assert.equal(await page.getByRole('navigation',{name:'Lighting zones'}).evaluate((el:HTMLElement)=>el.style.getPropertyValue('--glow')),'#bde2ff');
+  check('Underglow swatch, wheel keys and wheel pointer send hue/saturation; the background and tabs stay ice blue');
 
   await page.getByRole('button',{name:'Reload menus'}).click();
   await effects('Underglow').waitFor();

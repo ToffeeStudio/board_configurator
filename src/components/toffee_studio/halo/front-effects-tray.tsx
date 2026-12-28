@@ -37,8 +37,8 @@ const Tray = styled.div`
   button, input, select {
     font: inherit;
     color: inherit;
-    border: 1px solid rgba(195, 170, 254, 0.2);
-    background: rgba(10, 6, 20, 0.52);
+    border: 1px solid ${HALO.tone}33;
+    background: ${HALO.entry}a8;
     border-radius: 10px;
     cursor: pointer;
     ${focusRing}
@@ -50,7 +50,7 @@ const Tray = styled.div`
     gap: 7px;
     transition: background 150ms, border-color 150ms;
     &:disabled { opacity: 0.35; cursor: default; }
-    &:enabled:hover { border-color: ${HALO.lavender}; background: #32204e; }
+    &:enabled:hover { border-color: ${HALO.accent}; background: ${HALO.selected}; }
   }
   button.round {
     width: 32px;
@@ -58,17 +58,18 @@ const Tray = styled.div`
     flex: none;
     padding: 0;
     border-radius: 50%;
-    color: #d6caee;
+    color: ${HALO.accent};
     background: rgba(255, 255, 255, 0.04);
   }
-  button.link { color: ${HALO.lavender}; background: none; border: none; padding: 4px; }
+  button.link { color: ${HALO.accent}; background: none; border: none; padding: 4px; }
   button.apply {
-    color: #1a0b2e;
-    background: #ceb2ff;
+    color: ${HALO.onAccent};
+    background: ${HALO.accent};
+    box-shadow: 0 0 15px -6px ${HALO.edge}87;
     padding: 0 18px;
     height: 38px;
     font-weight: 700;
-    &:enabled:hover { background: #e2d0ff; }
+    &:enabled:hover { background: #dff2ff; }
   }
   .row {
     display: flex;
@@ -80,17 +81,17 @@ const Tray = styled.div`
   .eyebrow { ${eyebrow} }
   .heading { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
   .search { position: relative; flex: 1 1 145px; max-width: 265px; }
-  .search svg { position: absolute; left: 14px; top: 12px; color: #c5b9de; }
+  .search svg { position: absolute; left: 14px; top: 12px; color: ${HALO.muted}; }
   input, select { height: 38px; padding: 0 10px; color-scheme: dark; }
   input { width: 100%; padding-left: 36px; cursor: text; box-sizing: border-box; }
   input::placeholder { color: ${HALO.muted}; }
   select { min-width: 150px; }
   .footer {
-    border-top: 1px solid rgba(195, 170, 254, 0.13);
+    border-top: 1px solid ${HALO.tone}1f;
     margin: 2px -22px -4px;
     padding: 10px 22px 0;
     font-size: 13px;
-    color: #cbbfe4;
+    color: ${HALO.muted};
   }
   .range {
     min-width: 10ch;
@@ -133,21 +134,22 @@ const Tiles = styled.div<{$expanded: boolean; $columns: number}>`
     font-size: 12px;
     font-weight: 600;
     line-height: 1.18;
-    color: #ece5ff;
-    background: linear-gradient(145deg, #ffffff09, #0c081982);
+    color: ${HALO.text};
+    background: linear-gradient(145deg, #ffffff09, ${HALO.entry}a8);
     &[aria-pressed=true] {
-      border-color: ${HALO.lavender};
-      background: linear-gradient(145deg, #b57aff41, #8b49ff21);
+      border-color: ${HALO.accent};
+      background: linear-gradient(145deg, ${HALO.tone}2e, ${HALO.edge}14);
+      box-shadow: 0 0 12px ${HALO.edge}1f;
       color: white;
     }
   }
-  canvas { display: block; width: 100%; max-width: 104px; filter: drop-shadow(0 0 6px #c38cff22); }
+  canvas { display: block; width: 100%; max-width: 104px; filter: drop-shadow(0 0 6px ${HALO.accent}1c); }
   .tick {
     position: absolute;
     right: 5px;
     top: 5px;
-    background: #d7baff;
-    color: #200b3a;
+    background: ${HALO.accent};
+    color: ${HALO.onAccent};
     width: 16px;
     height: 16px;
     border-radius: 50%;

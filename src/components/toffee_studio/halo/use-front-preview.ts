@@ -6,6 +6,7 @@ import {frontFrame, sampleHits, staticFront} from 'src/utils/toffee_studio/front
 import type {LightingState} from 'src/utils/toffee_studio/hid';
 import map from 'src/utils/toffee_studio/lighting-map.json';
 import {FrontCanvas} from './front-canvas';
+import {HALO} from './halo-style';
 
 const {keyXPos, keyYPos, keyXSpacing, keyYSpacing} = CSSVarObject;
 const ledAt = new Map(map.front.flatMap(({matrix}, led) =>
@@ -16,26 +17,28 @@ type KeyShape = {led: number; face: Path2D; tile: Path2D};
 function paint(ctx: CanvasRenderingContext2D, shapes: KeyShape[], colours: string[], large: boolean) {
   const {width, height} = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.3;
   for (const {led, face, tile} of shapes) {
     const colour = colours[led];
     if (large) {
       if (colour === '#000000') continue;
       ctx.strokeStyle = ctx.fillStyle = colour;
-      ctx.globalAlpha = 0.24;
+      ctx.globalAlpha = 0.095;
       ctx.fill(face);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.91;
       ctx.stroke(face);
     } else {
-      ctx.fillStyle = colour === '#000000' ? '#312942' : colour;
+      ctx.fillStyle = colour === '#000000' ? HALO.track : colour;
       ctx.fill(tile);
     }
   }
   if (large) {
     // Soften the rims in a single pass without blurring the key legends.
-    ctx.filter = 'blur(5px)';
+    ctx.globalAlpha = 0.95;
+    ctx.filter = 'blur(4px)';
     ctx.drawImage(ctx.canvas, 0, 0);
     ctx.filter = 'none';
+    ctx.globalAlpha = 1;
   }
 }
 

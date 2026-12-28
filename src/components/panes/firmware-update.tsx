@@ -1,3 +1,4 @@
+import {HALO} from 'src/utils/themes';
 import {useEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
 import {FIRMWARE_PATH} from '../../config/debug';
@@ -8,21 +9,21 @@ import {BrowserUSB, FLASH_BASE, PicobootDevice, usbStep} from '../../utils/toffe
 
 const Page = styled.main`
   box-sizing: border-box; position: fixed; inset: 0; overflow: auto; z-index: 40;
-  padding: 28px max(24px, calc((100vw - 640px) / 2)); background: #0d0b13; color: #eee8fa;
+  padding: 28px max(24px, calc((100vw - 640px) / 2)); background: ${HALO.base}; color: ${HALO.text};
   font: 16px/1.5 system-ui, sans-serif;
   h1 {font-size: 30px; margin: 24px 0 8px;}
-  p {font-size: 16px;} small {font-size: 13px; color: #bcb0cc;}
-  section {padding: 24px; margin: 20px 0; border: 1px solid #423650; border-radius: 12px; background: #17121f;}
-  button, select {font: inherit; color: inherit; border: 1px solid #88749f; border-radius: 7px; padding: 10px 14px; background: #2b203b; margin: 6px 10px 6px 0; max-width: 100%;}
-  button {cursor: pointer; width: 100%; background: #c8aff0; color: #241632; font-weight: 650; margin: 12px 0 0;}
+  p {font-size: 16px;} small {font-size: 13px; color: ${HALO.muted};}
+  section {padding: 24px; margin: 20px 0; border: 1px solid ${HALO.line}; border-radius: 12px; background: ${HALO.surface};}
+  button, select {font: inherit; color: inherit; border: 1px solid ${HALO.ambient}; border-radius: 7px; padding: 10px 14px; background: ${HALO.selected}; margin: 6px 10px 6px 0; max-width: 100%;}
+  button {cursor: pointer; width: 100%; background: ${HALO.accent}; color: ${HALO.onAccent}; font-weight: 650; margin: 12px 0 0;}
   button:disabled {opacity: .6; cursor: not-allowed;}
-  button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible {outline: 2px solid #cab1ff; outline-offset: 3px;}
-  select {width: 100%; margin: 6px 0 0;} a {color: #cab1ff;} label {display: block; margin: 0;}
+  button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible {outline: 2px solid ${HALO.accent}; outline-offset: 3px;}
+  select {width: 100%; margin: 6px 0 0;} a {color: ${HALO.accent};} label {display: block; margin: 0;}
   .warning {border-left: 4px solid #dbb665; padding-left: 14px; color: #f1d49f;}
   .status {white-space: pre-wrap; margin: 14px 0 0;}
-  .support {margin-top: 20px; border-top: 1px solid #423650; padding-top: 16px;}
-  summary {cursor: pointer; color: #bcb0cc;} .exports a {display: block; margin: 12px 0;}
-  code {overflow-wrap: anywhere;} progress {width: 100%; accent-color: #b59bdc;}
+  .support {margin-top: 20px; border-top: 1px solid ${HALO.line}; padding-top: 16px;}
+  summary {cursor: pointer; color: ${HALO.muted};} .exports a {display: block; margin: 12px 0;}
+  code {overflow-wrap: anywhere;} progress {width: 100%; accent-color: ${HALO.accent};}
 `;
 const pause = () => new Promise(resolve => setTimeout(resolve, 250));
 export function FirmwareUpdate() {

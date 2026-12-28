@@ -59,8 +59,8 @@ const Tab = styled.button<{$on: boolean}>`
     bottom: 0;
     height: 2px;
     border-radius: 2px;
-    background: color-mix(in srgb, #fff 35%, var(--glow));
-    box-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow);
+    background: ${HALO.tone};
+    box-shadow: 0 0 10px ${HALO.edge}, 0 0 3px ${HALO.edge};
   }
 `;
 
@@ -68,8 +68,8 @@ const Dot = styled.span`
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--glow);
-  box-shadow: 0 0 8px var(--glow);
+  background: ${HALO.tone};
+  box-shadow: 0 0 9px ${HALO.edge};
 `;
 
 /** Zone tabs; they sit in the page header on the Lighting page. They glow in the theme colour. */
@@ -97,6 +97,7 @@ export function LightingZoneTabs() {
 
 const Bar = styled.section`
   ${glass}
+  background: #0a0c138c;
   border-radius: 20px;
   padding: 16px 22px;
   display: flex;
@@ -126,7 +127,7 @@ const Eyebrow = styled.span`
   justify-content: space-between;
   gap: 12px;
   output {
-    color: #e8e2ff;
+    color: ${HALO.text};
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
   }
@@ -144,7 +145,7 @@ const EffectSelect = styled.select`
   font: inherit;
   font-size: 15px;
   cursor: pointer;
-  &:hover { border-color: ${HALO.lavender}; }
+  &:hover { border-color: ${HALO.accent}; }
 `;
 
 const Chips = styled.div`
@@ -160,16 +161,16 @@ const Chip = styled.button<{$on: boolean}>`
   min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(190, 160, 255, 0.18);
+  border: 1px solid ${HALO.tone}33;
   background: rgba(255, 255, 255, 0.03);
-  color: #cfc6ea;
+  color: ${HALO.accent};
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   ${focusRing}
   &:hover {
-    border-color: rgba(190, 160, 255, 0.4);
+    border-color: ${HALO.tone}66;
     color: #fff;
   }
   ${(props) => props.$on && glowEdge}
@@ -187,7 +188,7 @@ const Range = styled.input`
   &::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 4px;
-    background: linear-gradient(90deg, var(--glow) 0, var(--glow) var(--pct), ${HALO.line} var(--pct));
+    background: linear-gradient(90deg, ${HALO.tone} 0, ${HALO.tone} var(--pct), ${HALO.track} var(--pct));
   }
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -195,25 +196,25 @@ const Range = styled.input`
     height: 20px;
     margin-top: -8px;
     border-radius: 50%;
-    background: #020112;
-    border: 1.5px solid color-mix(in srgb, #fff 35%, var(--glow));
-    box-shadow: 0 0 12px var(--glow);
+    background: #03050a;
+    border: 1.5px solid var(--glow);
+    box-shadow: 0 0 12px ${HALO.edge}87;
   }
   &::-moz-range-track {
     height: 4px;
     border-radius: 4px;
-    background: ${HALO.line};
+    background: ${HALO.track};
   }
   &::-moz-range-progress {
     height: 4px;
     border-radius: 4px;
-    background: var(--glow);
+    background: ${HALO.tone};
   }
   &::-moz-range-thumb {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #020112;
+    background: #03050a;
     border: 1.5px solid var(--glow);
   }
 `;

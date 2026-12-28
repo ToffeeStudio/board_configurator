@@ -11,10 +11,10 @@ const GlowRange: React.FC<GlowRangeProps> = ({ onChange, value, min = 0, max = 1
   const theme = useAppSelector(getSelectedTheme);
 
   // Theme mappings for Eclipse Halo style
-  const trackColor = '#3B2F63';
-  const thumbBg = theme?.glow?.[5] || '#1a1d2e';
-  const thumbBorder = '#3B2F63';
-  const glowColor = theme?.glow?.[0] || '#7b4dff';
+  const trackColor = theme.glow[4];
+  const thumbBg = theme.glow[5];
+  const thumbBorder = theme.glow[4];
+  const glowColor = theme.glow[0];
 
   const curr = Number(value) || 0;
   const minVal = Number(min);

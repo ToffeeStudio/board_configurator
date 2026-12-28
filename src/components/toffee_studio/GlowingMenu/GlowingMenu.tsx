@@ -30,7 +30,7 @@ export const GlowingMenu: React.FC<MenuProps> = ({
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const glowColor = theme?.glow?.[0] || '#7b4dff'; 
+  const glowColor = theme.glow[0];
   const coreColor = '#ffffff';
 
   useEffect(() => {

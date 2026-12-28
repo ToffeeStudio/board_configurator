@@ -22,21 +22,11 @@ const GlowTooltip: React.FC<GlowTooltipProps> = ({ children, title, position = '
     return <>{children}</>;
   }
 
-  // GlowContainer expects a 6-element array, with [4] for border and [5] for background.
-  const tooltipColors = [
-    theme.glow[0] || '#ff00ff', // Fallback color
-    theme.glow[1] || '#00ffff', // Fallback color
-    theme.glow[2] || '#ff00ff', // Fallback color
-    theme.glow[3] || '#00ffff', // Fallback color
-    theme.glow[4] || '#00ffff80', // Border/Glow color
-    theme.glow[5] || '#1a1d2e'  // Background color
-  ];
-
   return (
     <TooltipWrapper>
       {children}
       <TooltipBox position={position} width={width}>
-        <GlowContainer colors={tooltipColors} style={{ padding: '8px 12px', borderRadius: '6px' }}>
+        <GlowContainer style={{ padding: '8px 12px', borderRadius: '6px' }}>
           {title}
         </GlowContainer>
       </TooltipBox>

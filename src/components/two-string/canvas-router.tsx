@@ -79,6 +79,8 @@ const FixedScreenOverlay = styled.div`
   z-index: 10;
   mix-blend-mode: screen;
   pointer-events: none;
+  /* Tint only the case art. The separate LED overlay keeps its own colours. */
+  filter: hue-rotate(-45deg) saturate(0.393) brightness(1.09) contrast(1.135);
   background-image: url(${KeyboardCaseImg});
   background-size: 100% 100%;
   background-position: center;

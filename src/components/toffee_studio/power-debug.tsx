@@ -1,3 +1,4 @@
+import {HALO} from 'src/utils/themes';
 import {useEffect, useMemo, useState} from 'react';
 import {PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from 'src/utils/toffee_studio/hid';
 import {DEBUG_ENABLED} from '../../config/debug';
@@ -81,7 +82,7 @@ function PowerDebugContent({device}: {device: HIDDevice | null}) {
     <button aria-pressed={enabled} onClick={() => setEnabled(value => !value)}>
       {enabled ? 'Hide Debug' : 'Debug: current budget'}
     </button>
-    {enabled && <div style={{border: '1px solid #7153a4', borderRadius: 8, padding: '12px 16px', marginTop: 8}}>
+    {enabled && <div style={{border: `1px solid ${HALO.ambient}`, borderRadius: 8, padding: '12px 16px', marginTop: 8}}>
       <strong>Lighting current · firmware estimate</strong>
       {unlimited && <p style={{margin: '6px 0'}}>{status?.manualMeasurement
         ? 'LIMITER DISABLED — manual measurement firmware. The displayed budget is informational only.'
