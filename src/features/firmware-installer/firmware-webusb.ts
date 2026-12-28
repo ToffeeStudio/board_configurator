@@ -1,5 +1,6 @@
 import {validateFirmware} from './firmware-update';
-import {BrowserUSB, PicobootDevice, SECTOR, eraseImage, openPicoboot, uf2Payload, usbStep} from './picoboot';
+import {BrowserUSB, PicobootDevice, SECTOR, eraseImage, openPicoboot, uf2Payload} from './picoboot';
+import {usbStep} from '../../utils/toffee_studio/usb-step';
 
 export const BOOT_FILTER = {vendorId: 0x2e8a, productId: 3};
 export type FlashProgress = (stage: 'read' | 'write' | 'verify', done: number, total: number) => void;

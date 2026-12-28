@@ -1,3 +1,4 @@
+import {PortBudgetControl} from '../../features/usb-power/PortBudgetControl';
 import {FC} from 'react';
 import styled from 'styled-components';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
@@ -33,6 +34,7 @@ const LightingPane = styled(Pane)`
 
 export const ToffeeLighting: FC = () => (
   <LightingPane>
+    <PortBudgetControl />
     <HaloLightingControls />
   </LightingPane>
 );
