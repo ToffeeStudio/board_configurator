@@ -33,6 +33,35 @@ const Sidebar = styled.aside`
   position: relative;
   z-index: 20;
 
+  /* Free the full width for the lighting controls in a narrow window. */
+  @media (max-width: 680px) {
+    &:has(+ div nav[aria-label="Lighting zones"]) {
+      position: absolute;
+      inset: 8px 8px auto;
+      width: auto;
+      margin: 0;
+      padding: 6px;
+      flex-direction: row;
+      align-items: center;
+      white-space: nowrap;
+      overflow-x: auto;
+      > div:first-child { display: none; }
+      [role="status"] { flex-direction: row; align-items: center; padding: 0 6px; }
+      > nav { flex-direction: row; overflow: visible; gap: 6px; }
+      > * { flex: none; }
+      button { min-height: 38px; width: auto; font-size: 12px; padding: 6px 10px; gap: 6px; }
+      details { display: flex; border: none; padding: 0; }
+      details button, > div:last-child { margin: 0; padding: 0 8px; }
+      > section[aria-label="Lighting power debug"] > div {
+        position: fixed;
+        inset: 78px 10px auto;
+        width: auto;
+        max-height: calc(100vh - 90px);
+        white-space: normal;
+      }
+    }
+  }
+
   /* Keep the budget visible over the preview without resizing the keyboard or controls. */
   > section[aria-label="Lighting power debug"] > div {
     ${menuLift}

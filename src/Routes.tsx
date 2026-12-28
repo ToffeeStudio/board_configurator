@@ -49,6 +49,9 @@ const MainContent = styled.div`
   position: relative;
   /* clip, not hidden: the case overlay is wider than this area, and focus must not scroll to it. */
   overflow: clip;
+  @media (max-width: 680px) {
+    &:has(nav[aria-label="Lighting zones"]) { padding: 80px 10px 10px; }
+  }
 `
 
 const LoaderPane = styled(CenterPane)`
