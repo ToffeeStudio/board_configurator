@@ -9,7 +9,7 @@ import {FRONT_EFFECTS} from 'src/utils/toffee_studio/lighting-effects';
 import {reactiveFront} from 'src/utils/toffee_studio/front-preview';
 import type {LightingState} from 'src/utils/toffee_studio/hid';
 import {eyebrow, focusRing, HALO, pickerLift} from './halo-style';
-import {useFrontPreview} from './use-front-preview';
+import {useFrontThumbnails} from './use-front-preview';
 
 // Gallery order is independent of firmware IDs. Keep the complete supported
 // list available even if an effect hasn't been featured or categorised.
@@ -126,7 +126,7 @@ const Tiles = styled.div<{$expanded: boolean; $columns: number}>`
   display: grid;
   gap: ${p => p.$expanded ? 10 : 7}px;
   grid-template-columns: repeat(${p => p.$columns}, minmax(0, 1fr));
-  grid-template-rows: ${p => p.$expanded ? 'repeat(2, clamp(76px, 11vh, 96px))' : '50px'};
+  grid-template-rows: ${p => p.$expanded ? 'repeat(2, var(--tile-row, 74px))' : '50px'};
   button {
     position: relative;
     min-width: 0;
@@ -145,6 +145,10 @@ const Tiles = styled.div<{$expanded: boolean; $columns: number}>`
       box-shadow: 0 0 12px ${HALO.edge}1f;
       color: white;
     }
+  }
+  @media (max-height: 804px) {
+    button { gap: 3px; font-size: 11px; }
+    button canvas { max-height: 22px; width: auto; max-width: 100%; }
   }
   canvas { display: block; width: 100%; max-width: 104px; filter: drop-shadow(0 0 6px ${HALO.accent}1c); }
   .tick {
@@ -165,6 +169,8 @@ const Tiles = styled.div<{$expanded: boolean; $columns: number}>`
 type Props = {
   state: LightingState;
   count: number;
+  draft: number | null;
+  setDraft: (value: number | null) => void;
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
   apply: (effect: number) => void;
@@ -172,14 +178,13 @@ type Props = {
 
 const searchable = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function FrontEffectsTray({state, count, expanded, setExpanded, apply}: Props) {
+export function FrontEffectsTray({state, count, draft, setDraft, expanded, setExpanded, apply}: Props) {
   const tray = useRef<HTMLDivElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
   const [family, setFamily] = useState('');
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [draft, setDraft] = useState<number | null>(null);
   const size = useSize(tray);
   const effect = draft ?? state.effect;
   const pending = effect !== state.effect;
@@ -195,7 +200,7 @@ export function FrontEffectsTray({state, count, expanded, setExpanded, apply}: P
   if (!shortcuts.includes(effect)) shortcuts[shortcuts.length - 1] = effect;
   const visible = expanded ? results.slice(start, end) : shortcuts;
 
-  useFrontPreview(tray, {...state, effect}, playing);
+  useFrontThumbnails(tray, state, playing);
 
   function open() {
     setQuery('');

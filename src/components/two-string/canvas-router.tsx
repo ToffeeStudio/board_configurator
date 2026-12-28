@@ -27,7 +27,6 @@ import styled from 'styled-components';
 import {tabLift} from '../toffee_studio/halo/halo-style';
 import {useLocation} from 'wouter';
 import {ConfigureKeyboard} from '../n-links/keyboard/configure';
-import {FrontCanvas} from '../toffee_studio/halo/front-canvas';
 import {Design} from '../n-links/keyboard/design';
 import {Test} from '../n-links/keyboard/test';
 import {LayerControl} from '../panes/configure-panes/layer-control';
@@ -64,7 +63,7 @@ const KeyboardBG = styled.div<{
   opacity: ${(props) => (props.$visible ? 1 : 0)};
 `;
 
-const FixedScreenOverlay = styled.div`
+const FixedScreenOverlay = styled.div<{$lighting: boolean}>`
   position: absolute;
   z-index: 10;
   mix-blend-mode: screen;
@@ -77,17 +76,17 @@ const FixedScreenOverlay = styled.div`
   background-repeat: no-repeat;
   
   /* Animation applied directly here to avoid wrapper stacking context issues with mix-blend-mode */
-  ${tabLift}
+  ${props => !props.$lighting && tabLift}
 `;
 
-const PaneAnimationWrapper = styled.div`
+const PaneAnimationWrapper = styled.div<{$lighting: boolean}>`
   height: 100%;
   width: 100%;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  ${tabLift}
+  ${props => !props.$lighting && tabLift}
 `;
 
 // Helper to calculate scaling factors
@@ -123,7 +122,7 @@ export const CanvasRouter = () => {
   const [path] = useLocation();
   const body = useRef(document.body);
   const containerRef = useRef<HTMLDivElement>(null);
-  const frontPreview = React.useContext(FrontCanvas) !== null;
+  const lighting = path === LIGHTING_PATH;
   const loadProgress = useAppSelector(getLoadProgress);
   const dispatch = useAppDispatch();
   
@@ -229,11 +228,13 @@ export const CanvasRouter = () => {
     <>
       <div
         style={{
-          height: frontPreview ? 'auto' : 430,
-          flex: frontPreview ? '1 1 0' : undefined,
-          minHeight: frontPreview ? 145 : undefined,
+          height: lighting ? 'auto' : 430,
+          flex: lighting ? '1 1 0' : undefined,
+          minHeight: lighting ? 145 : undefined,
+          // Space for light beyond the case. The case and keys measure this same box.
+          margin: lighting ? 'clamp(16px, 5vh, 48px) 0 20px' : undefined,
           width: '100%',
-          top: path === '/test' || frontPreview ? 0 : 50,
+          top: path === '/test' || lighting ? 0 : 50,
           transform: hideCanvasScene
             ? !hideTerrainBG
               ? 'translateY(-500px)'
@@ -278,7 +279,7 @@ export const CanvasRouter = () => {
               Fixed positioning to not rely on transform: translate.
               This restores mix-blend-mode behavior while keeping animation.
             */}
-            <FixedScreenOverlay style={overlayStyle} key={path} />
+            <FixedScreenOverlay $lighting={lighting} style={overlayStyle} key={path} />
             
             <KeyboardGroup
               containerDimensions={absoluteRect}
@@ -341,7 +342,7 @@ const KeyboardGroup = React.memo((props: any) => {
   return (
     <KeyboardGroupContainer>
       {ComponentToRender && (
-        <PaneAnimationWrapper key={path}>
+        <PaneAnimationWrapper $lighting={path === LIGHTING_PATH} key={path}>
           {ComponentToRender}
         </PaneAnimationWrapper>
       )}

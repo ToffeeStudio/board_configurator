@@ -25,7 +25,7 @@ import {reloadConnectedDevices} from './store/devicesThunks';
 import {ConnectEmulatedBoardButton} from './components/toffee_studio/emulated-board';
 import {HaloAmbient} from './components/toffee_studio/halo/halo-ambient';
 import {HaloHeader} from './components/toffee_studio/halo/halo-header';
-import {getToffeeLighting, resetToffeeLighting} from './store/toffeeLightingSlice';
+import {resetToffeeLighting} from './store/toffeeLightingSlice';
 import {FrontCanvas} from './components/toffee_studio/halo/front-canvas';
 import styled from 'styled-components';
 import {menuLift} from './components/toffee_studio/halo/halo-style';
@@ -141,8 +141,7 @@ export default () => {
   );
 
   const frontCanvas = useState<HTMLCanvasElement | null>(null);
-  const frontTab = useAppSelector(state => getToffeeLighting(state).tab === 'front');
-  const preview = location === '/toffee-lighting' && frontTab;
+  const preview = location === '/toffee-lighting';
   const CanvasRouter = renderMode === '2D' || preview ? CanvasRouter2D : CanvasRouter3D;
   const testContextState = useState({clearTestKeys: () => {}});
   return (

@@ -12,6 +12,7 @@ import {DEBUG_ENABLED} from 'src/config/debug';
 import type {KeyboardAPI} from 'src/utils/keyboard-api';
 import {BADGE_EFFECTS, REAR_EFFECTS, QMK_UNDERGLOW} from 'src/utils/toffee_studio/lighting-effects';
 import {themeColour} from 'src/utils/color-math';
+import {useFrontBoard} from './use-front-preview';
 import {FrontEffectsTray} from './front-effects-tray';
 import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
@@ -28,6 +29,7 @@ const NAMES: Record<LightingZone, string> = {rear: 'Underglow', front: 'Front', 
 const Tabs = styled.nav`
   display: flex;
   gap: 24px;
+  @media (max-width: 960px) { gap: 10px; button { font-size: 13px; } }
   position: relative;
   &::after {
     content: '';
@@ -127,6 +129,11 @@ const Bar = styled.section`
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 14px 32px;
+  @media (min-width: 840px) and (max-width: 1277px) {
+    column-gap: 12px;
+    > div:first-child { flex-basis: 100%; }
+    > div:nth-child(2) { flex-basis: 174px; }
+  }
   color: ${HALO.text};
   /* The global 24px paragraph is too loud here (the Debug Per-Key LED menu uses plain <p>). */
   p {
@@ -338,7 +345,14 @@ function useGalleryLift() {
   return {expanded, panel, toggleGallery};
 }
 
-function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZone}) {
+type ZoneProps = {
+  keyboard: KeyboardAPI;
+  zone: LightingZone;
+  draft: number | null;
+  setDraft: (value: number | null) => void;
+};
+
+function ZoneControls({keyboard, zone, draft, setDraft}: ZoneProps) {
   const dispatch = useAppDispatch();
   const {capabilities, zones} = useAppSelector(getToffeeLighting);
   const {expanded, panel, toggleGallery} = useGalleryLift();
@@ -359,7 +373,7 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
     <Bar ref={panel} aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
       <Column $grow={expanded ? '1 1 100%' : '2 1 340px'}>
         {zone === 'front' ? (
-          <FrontEffectsTray state={state} count={capabilities!.frontEffects} expanded={expanded}
+          <FrontEffectsTray draft={draft} setDraft={setDraft} state={state} count={capabilities!.frontEffects} expanded={expanded}
             setExpanded={toggleGallery} apply={effect => update({effect})} />
         ) : qmk ? (
           <>
@@ -429,7 +443,13 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
 export function HaloLightingControls() {
   const dispatch = useAppDispatch();
   const keyboard = useAppSelector(getSelectedKeyboardAPI);
-  const {tab, status, error} = useAppSelector(getToffeeLighting);
+  const {tab, status, error, zones} = useAppSelector(getToffeeLighting);
+  const [draft, setDraft] = useState<number | null>(null);
+  useFrontBoard(zones?.front, tab === 'front' ? draft : null);
+  useLayoutEffect(() => {
+    if (tab !== 'front' || status !== 'ready') setDraft(null);
+  }, [tab, status]);
+
   // Read the board again whenever the page opens; other pages can change front lighting.
   useEffect(() => {
     if (keyboard) dispatch(loadToffeeLighting(keyboard));
@@ -453,5 +473,5 @@ export function HaloLightingControls() {
     );
   }
   if (status !== 'ready') return <Bar><Message>Loading lighting…</Message></Bar>;
-  return <ZoneControls key={tab} keyboard={keyboard} zone={tab} />;
+  return <ZoneControls key={tab} keyboard={keyboard} zone={tab} draft={draft} setDraft={setDraft} />;
 }

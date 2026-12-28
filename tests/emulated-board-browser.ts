@@ -107,12 +107,12 @@ try {
     getComputedStyle(el).backgroundColor), 'rgb(5, 3, 8)');
   assert.deepEqual(ambient, ['rgb(59, 92, 135)', 'rgb(59, 92, 135)', 'rgb(59, 92, 135)']);
   // C02 Dolch caps: ice blue faces on the physical Esc and Enter only, and the theme glow.
-  const faces = await page.evaluate(() => [...document.querySelectorAll('canvas')]
+  const faces = await page.evaluate(() => [...document.querySelectorAll('canvas:not([aria-label])')]
     .map((canvas) => getComputedStyle(canvas.parentElement!).backgroundImage));
   assert.equal(faces.filter((face) => face.includes('rgb(153, 180, 202)')).length, 2);
   assert.equal(faces.filter((face) => face.includes('rgb(28, 36, 42)')).length, faces.length - 2);
   assert.equal(await page.evaluate(() =>
-    getComputedStyle(document.querySelector('canvas')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
+    getComputedStyle(document.querySelector('canvas:not([aria-label])')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
   check('Lighting page shows the board (66 Dolch keys, ice blue Esc and Enter, theme glow) and reads the emulated underglow; the background stays ice blue; developer tools are collapsed and the power button remains visible; URL keeps ?debug=1');
 
   const effect = page.getByRole('combobox', {name: 'Underglow effect'});
@@ -193,8 +193,16 @@ try {
   await button('Use effect').click();
   await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('toffee-emulated-board')!).front[0] === 4);
   assert.deepEqual(await emulatedState(), {...original, front: [4, ...original.front.slice(1)]});
+  const originalCanvas = await board.elementHandle();
+  const originalBounds = await board.boundingBox();
   await button('Underglow').click();
-  assert.equal(await board.count(), 0);
+  await page.waitForTimeout(280);
+  assert.equal(await board.evaluate((c, original) => c === original, originalCanvas), true);
+  assert.deepEqual(await board.boundingBox(), originalBounds);
+  const rearTabFrame = await frame(board);
+  await page.waitForTimeout(250);
+  assert.notDeepEqual(await frame(board), rearTabFrame);
+  check('Changing zones preserves the front canvas, dimensions, position and playback');
   await page.emulateMedia({reducedMotion: 'reduce'});
   await button('Front Lighting').click();
   await button('Play thumbnails').waitFor();
@@ -208,7 +216,7 @@ try {
   await button('Cancel').click();
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await button('Underglow').click();
-  check('Compact Use effect changes only the front effect. The main preview runs even with reduced motion, thumbnails start paused and leaving Front removes its preview');
+  check('Compact Use effect changes only the front effect. The main preview runs even with reduced motion, thumbnails start paused and the board keeps playing across zones');
 
   await page.locator('input[aria-label="Underglow brightness"]').evaluate((input: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '61');
