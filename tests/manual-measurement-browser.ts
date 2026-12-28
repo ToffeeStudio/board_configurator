@@ -10,7 +10,7 @@ if (!dependencies || !baseUrl || !reportPath || !screenshotPath)
 assert.equal(new URL(baseUrl).hostname, '127.0.0.1');
 const report=await open(reportPath,'wx');
 const {chromium}=createRequire(path.join(dependencies,'package.json'))('playwright-core');
-const browser=await chromium.launch({headless:false,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const browser=await chromium.launch({headless:process.env.HEADLESS==='1',executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
 const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
 await context.route(/https:\/\/fonts\.(googleapis|gstatic)\.com\//,(route:any)=>route.abort());
 await context.addInitScript(()=>{
@@ -67,6 +67,8 @@ try {
   assert.ok(await button('Apply state 1').isEnabled());
   await set({build:0x26101002});await button('Check firmware').click();
   await page.getByTestId('manual-firmware').filter({hasText:'0x26101002'}).waitFor();
+  await set({build:0x26122701});await button('Check firmware').click();
+  await page.getByTestId('manual-firmware').filter({hasText:'0x26122701'}).waitFor();
   check('Old unlimited firmware still supports original rows, but mixed states require new firmware');
   await apply(0);await record(0,'0.080');
   await apply(1);assert.ok(await page.getByLabel('Amps for state 1',{exact:true}).isEnabled());

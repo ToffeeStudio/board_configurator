@@ -6,6 +6,7 @@ export type FirmwareChoice = {
   id: string; name: string; description: string; file: string; sha256: string;
   profile: number; mode: 'normal' | 'manual' | 'current-unlimited'; testBuild: number | null;
   lightingProtocol: number;
+  qmkUnderglow?: true; // Absent in recovery records created before the RGBLight release.
 };
 export type ViaSettings = {layers: number; keymap: string; macros: string; layout: string};
 export const MODULE_FILTER = {vendorId: 0x1067, productId: 0x626d, usagePage: 0xff60, usage: 0x61};
@@ -39,7 +40,7 @@ export async function validateFirmware(bytes: Uint8Array, expectedHash: string) 
 }
 export async function fetchFirmware(choice: FirmwareChoice) {
   requireRealModule();
-  const response = await fetch('/firmware-downloads/' + choice.file);
+  const response = await fetch('/firmware-downloads/' + choice.file, {cache: 'no-store'});
   if (!response.ok) throw new Error('Firmware download failed.');
   const bytes = new Uint8Array(await response.arrayBuffer());
   await validateFirmware(bytes, choice.sha256);
@@ -152,11 +153,15 @@ export class FirmwareConnection {
   async verify(choice: FirmwareChoice) {
     const hid = new ToffeeHIDDevice(this.device);
     const power = await new ToffeeLightingAPI(hid).getPowerStatus();
+    const usbProfileMatches = choice.profile === 17 && power.boardLimitMa === 485 ||
+      choice.profile === 15 && power.boardLimitMa === 450; // Earlier USB recovery records.
     if (power.modelRevision !== choice.profile || power.manualMeasurement !== (choice.mode === 'manual') ||
         power.currentUnlimited !== (choice.mode === 'current-unlimited') ||
         (choice.mode !== 'manual' && !(
           [9, 10, 11, 12].includes(choice.profile) && power.frontBadgeMax === 200 ||
-          [13, 14].includes(choice.profile) && power.frontBadgeMax === 190)))
+          [13, 14, 15, 17].includes(choice.profile) && power.frontBadgeMax === 190)) ||
+        (choice.id === 'usb-500ma' && (!usbProfileMatches || !power.configured ||
+          power.baseMa !== 75 || power.marginMa !== 0)))
       throw new Error('Connected firmware does not match the selected profile/mode. No backup written.');
     if (choice.testBuild !== null) {
       const [status, data] = await hid.executeCommand(0x86 as CommandID);
@@ -166,6 +171,8 @@ export class FirmwareConnection {
     const capabilities = await new ToffeeLightingAPI(hid).getCapabilities();
     if (capabilities.version !== choice.lightingProtocol)
       throw new Error('Connected firmware does not match the selected lighting protocol. No backup written.');
+    if (choice.qmkUnderglow && !capabilities.qmkUnderglow)
+      throw new Error('Connected firmware does not support all 43 underglow options. No backup written.');
     const start = Date.now(); let previous = -1;
     do {
       const reply = await this.via(2, new Uint8Array([1]));

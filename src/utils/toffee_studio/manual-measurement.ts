@@ -3,8 +3,8 @@ import {isEmulatedBoardConnected} from './emulated-board';
 import {CommandID, PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from './hid';
 import map from './lighting-map.json';
 
-export const MANUAL_BUILD = 0x26101002;
-export const MIXED_BUILDS = [0x26101001, MANUAL_BUILD];
+export const MANUAL_BUILD = 0x26122701;
+export const MIXED_BUILDS = [0x26101001, 0x26101002, MANUAL_BUILD];
 const SINGLE_COLOUR_BUILD = 0x26100601;
 export const READINGS_KEY = 'toffee.manual-current-readings.v1';
 export const GROUPS = ['front', 'rear', 'badge', 'all'] as const;
@@ -150,7 +150,7 @@ export async function readOutput(hid: ToffeeHIDDevice): Promise<Output> {
 export async function verifyPreset(hid: ToffeeHIDDevice, api: ToffeeLightingAPI, value: Preset): Promise<Sample> {
   const status = await manualStatus(hid, api);
   if ('groups' in value && !MIXED_BUILDS.includes(status.build))
-    throw new Error('Mixed-colour states require unlimited build 0x26101001 or 0x26101002.');
+    throw new Error('Mixed-colour states require a supported mixed-colour measurement build.');
   const output = await readOutput(hid);
   if (JSON.stringify(output.groups) !== JSON.stringify(sumsFor(value)))
     throw new Error('Actual RGB output differs from this preset. It may have changed in another tab; reapply before recording.');

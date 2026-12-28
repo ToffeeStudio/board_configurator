@@ -1,34 +1,40 @@
-Toffee Module firmware / macOS native updater
+Toffee Module firmware and macOS updater
+Local candidates for comparison, 27 December 2026
 
-Close all configurator tabs, rescue loops and other HID clients. Connect only
-the intended Module. Unlimited variants can overload the board: watch the
-physical meter. The 940 mA limit is an ESTIMATE, not an onboard current sensor.
+Close other configurator tabs and HID clients. Connect only the intended
+Module. The firmware estimates current from LED output. It cannot measure
+USB current. Both unlimited builds can overload the board or cause a
+disconnect. Use a physical meter for current measurements.
 
-Choices:
-The two normal variants use the current estimate fitted specifically to repaired
-PCB-B:75 mA baseline and nine RGB coefficients. This is not a universal A/B fit.
-They include lighting-v3:45 front options and independent badge animations.
-Earlier normal profile11 was flashed on22 October, then validated against100 additional
-held lighting profiles (500 manually read meter photos; mean absolute error
-16.10 mA). Controlled interrupted-update recovery, settings and reconnect checks
-passed. Physical cold-power, sleep/wake and electrical/thermal checks remain open.
-The current profiles13/14 lower the shared front/badge output cap from200 to190
-at Ethan's request, with the same estimator coefficients and940mA normal limit.
-Both new images are build/host-tested; no new physical flash was performed.
-Both normal variants now also support a firmware-level lighting reset: hold
-both physical Shift switches before plugging in. All three brightness settings
-are saved as zero before lighting starts; colours/effects, per-key overrides,
-VIA keymaps and macros are preserved. VIA remapping cannot disable this chord.
-Hold Escape at startup for the existing EEPROM reset and bootloader entry.
-The new Shift shortcut needs intact running application firmware; interrupted
-firmware flashing still uses the separate bootloader recovery procedure below.
-The manual measurement image is unchanged.
-normal.uf2: normal profile13, 940 mA estimate limit, front/badge rescaled to190,
-  normal saves and 1-second dark startup followed by 1-second fade.
-manual.uf2: manual build0x26101002/profile0x8006; no output/current cap or timeout,
-  starts dark, test changes not saved, older informational estimator.
-current-unlimited.uf2: normal profile14, current limit removed ONLY; keeps
-  front/badge190, normal saves and startup. Saved high output can return!
+All four builds support lighting protocol 3 with 43 VIA underglow options
+including Off, 45 front options and 6 independent badge options. Existing
+saved underglow effects remain readable until changed.
+
+  normal.uf2                 Normal 940 mA, profile 13
+    Default choice. Estimated whole-board limit of 940 mA. New boards
+    start with cycling rainbow lighting.
+
+  usb-500ma.uf2              500 mA USB, profile 17
+    Estimated whole-board limit of 485 mA. The fitted baseline is 75 mA
+    and the LED allowance is 410 mA. The 15 mA headroom is smaller than
+    some observed errors. Actual current can exceed 500 mA. This local
+    candidate has not been verified on hardware. Profile 15 identifies
+    the previous 450 mA release.
+
+  current-unlimited.uf2      Normal with current limiting disabled, profile 14
+    Retains ordinary saves and startup. Saved high output can return.
+
+  manual.uf2                 Unlimited measurement, profile 0x8006
+    Build 0x26122701 starts dark. Raw test output spans 0–255 with no
+    current limiter or timeout. Test lighting changes stay in memory.
+    It retains the older informational current estimator.
+
+The three normal options rescale front and badge output to 190/255 and
+use a one-second dark startup followed by a one-second fade. Both physical
+Shift keys held before plugging in save brightness zero in all zones.
+Other preferences, layers and macros are preserved. Escape on startup
+retains the existing EEPROM reset and bootloader entry. Interrupted
+flashing may require separate bootloader recovery.
 
 Browser:
 Use desktop Chrome/Edge with WebHID and WebUSB on HTTPS or localhost. Choose a
@@ -74,27 +80,25 @@ in on-board storage; the VIA JSON covers only keymap, macros and layout.
 Never publish private backups: macros may contain personal text.
 On a copy failure STOP: don't loop/retry writes blindly. Keep the recovery copy.
 
-SHA256 values are in manifest.json. GPL license is included. Complete firmware
-source is available in https://github.com/ToffeeStudio/qmk_firmware on the
-screenless-pcb branch. Exact corresponding source checkpoints:
-  normal.uf2: e66f75d5c902a183141da26d86e0f4f777a63653
-  manual.uf2: 5b96a707636bb8ec70a2ba831da1b6eec382d7c6
-  current-unlimited.uf2: e66f75d5c902a183141da26d86e0f4f777a63653
-  bundled Python updater: e66f75d5c902a183141da26d86e0f4f777a63653
-The matching source checkpoints must be available on screenless-pcb before
-publishing these binaries. Private settings and recovery images are not bundled.
+The included manifest.json lists the SHA-256 digest for each UF2.
+The source checkpoint for all images and Python tools is
+1517064d42f481b4d7f8dac7727e52cf33f60f7f on the local screenless-pcb branch
+of https://github.com/ToffeeStudio/qmk_firmware. This checkpoint must be
+available to recipients before distributing binaries. The GPL license is
+included. Private backups and settings are excluded.
 
 Clone the complete repository, including its pinned submodules:
   git clone --recursive https://github.com/ToffeeStudio/qmk_firmware.git
   cd qmk_firmware
 Check out the corresponding commit above, then initialise its exact submodules:
-  git checkout CORRESPONDING_COMMIT
+  git checkout 1517064d42f481b4d7f8dac7727e52cf33f60f7f
   git submodule update --init --recursive
 Install QMK's build dependencies as described in docs/getting_started_build_tools.md.
 These commands build only; they do not flash or change a connected board:
   normal: make toffee_studio/module:via -j1
-  manual: make toffee_studio/module:via -j1 MODULE_EXTENSIVE_TEST=yes MODULE_POWER_CALIBRATION=yes MODULE_MANUAL_MEASUREMENT=yes MODULE_TEST_BUILD_ID=0x26101002
+  manual: make toffee_studio/module:via -j1 MODULE_EXTENSIVE_TEST=yes MODULE_POWER_CALIBRATION=yes MODULE_MANUAL_MEASUREMENT=yes MODULE_TEST_BUILD_ID=0x26122701
   current-unlimited: make toffee_studio/module:via -j1 MODULE_CURRENT_UNLIMITED=yes
+  usb-500ma: make toffee_studio/module:via -j1 MODULE_USB_500MA=yes
 Output: toffee_studio_module_via.uf2. Read the Module rules.mk and board README
 for build contracts and experimental-mode limitations. Source and library
 licenses are retained in the source repository; do not redistribute binaries

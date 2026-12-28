@@ -8,7 +8,7 @@ const [dependencies, base, report, screenshot] = process.argv.slice(2);
 if (!dependencies || !base || !report || !screenshot) throw new Error('Required: DEPENDENCIES LOCAL_URL NEW_REPORT SCREENSHOT');
 assert.equal(new URL(base).hostname, '127.0.0.1');
 const {chromium} = createRequire(path.join(dependencies, 'package.json'))('playwright-core');
-const browser = await chromium.launch({headless: false, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const browser = await chromium.launch({headless: process.env.HEADLESS === '1', executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
 const page = await browser.newPage({viewport: {width: 1280, height: 1000}});
 page.setDefaultTimeout(30000);
 await page.addInitScript(() => {
@@ -33,7 +33,7 @@ try {
   const html = await (await fetch(fixture, {headers: {accept: '*/*'}})).text();
   await page.route(fixture, (route: any) => route.fulfill({contentType: 'text/html', body: html}));
   const manifest = await (await fetch(new URL('/firmware-downloads/manifest.json', base))).json();
-  for (const mode of ['normal', 'manual', 'current-unlimited']) {
+  for (const mode of ['normal', 'manual', 'current-unlimited', 'usb-500ma']) {
     await ready(); await page.getByLabel('Firmware version').selectOption(mode);
     assert.equal(await page.evaluate(() => (window as any).firmwareFixture.packets.length), 0);
     await page.evaluate((mode: string) => {(window as any).updaterFixture.usbGranted = mode !== 'manual';}, mode);
@@ -67,9 +67,9 @@ try {
     check(mode + ': complete automatic flash, original sectors archived first, exact bytes, single erase/reboot and VIA restore');
   }
   await ready();
-  assert.equal(await page.locator('select[aria-label="Recovery backup"] option').count(), 4);
+  assert.equal(await page.locator('select[aria-label="Recovery backup"] option').count(), 5);
   assert.equal(await page.evaluate(() => (window as any).firmwareFixture.packets.length), 0);
-  check('Three separate private backups survive reload; reload sends no HID commands');
+  check('Four separate private backups survive reload; reload sends no HID commands');
   await page.evaluate(() => {
     (window as any).updaterFixture.usbGranted = true;
     (window as any).updaterFixture.hidAfterReboot = false;

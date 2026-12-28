@@ -5,7 +5,7 @@ import {FirmwareFakeUSB} from './firmware-fake-usb';
 import {uf2Payload} from '../src/utils/toffee_studio/picoboot';
 const manifest = JSON.parse(readFileSync('firmware-downloads/manifest.json', 'utf8'));
 const image = (file: string) => new Uint8Array(readFileSync('firmware-downloads/' + file));
-test('all three catalogue images: archive before erase, preserve tail, byte-verify, reboot once', async () => {
+test('all four catalogue images: archive before erase, preserve tail, byte-verify, reboot once', async () => {
   for (const choice of manifest) {
     let rebooted = 0, archived = false;
     const usb = new FirmwareFakeUSB(() => {rebooted++;}), bytes = image(choice.file), payload = uf2Payload(bytes);

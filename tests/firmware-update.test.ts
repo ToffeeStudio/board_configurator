@@ -5,9 +5,11 @@ import {FirmwareFakeDevice} from './firmware-fake-device';
 import {ToffeeHIDDevice, ToffeeLightingAPI} from '../src/utils/toffee_studio/hid';
 const manifest: FirmwareChoice[] = JSON.parse(readFileSync('firmware-downloads/manifest.json', 'utf8'));
 const connection = (device: FirmwareFakeDevice) => new FirmwareConnection(device as unknown as HIDDevice);
-test('all three complete bundled UF2s match their release hashes', async () => {
+test('all four complete bundled UF2s match their release hashes', async () => {
   for (const entry of manifest) await validateFirmware(new Uint8Array(readFileSync('firmware-downloads/' + entry.file)), entry.sha256);
-  expect(manifest.map(v => v.profile)).toEqual([13, 0x8006, 14]);
+  expect(manifest.map(v => v.profile)).toEqual([13, 0x8006, 14, 17]);
+  expect(manifest.every(v => v.lightingProtocol === 3 && v.qmkUnderglow)).toBe(true);
+  expect(manifest[1].testBuild).toBe(0x26122701);
 });
 test('truncation, invalid blocks and changed image hashes fail closed', async () => {
   const image = new Uint8Array(readFileSync('firmware-downloads/normal.uf2'));
@@ -67,7 +69,7 @@ test('released profile14 and older recovery profiles require their matching outp
     expect(value.modelRevision).toBe(profile); expect(value.baseMa).toBe(baseMa);
     expect(value.frontBadgeMax).toBe(cap); expect(value.effectiveLedMa).toBeGreaterThan(value.ledBudgetMa);
   }
-  for (const profile of [9, 11, 13, 15]) {
+  for (const profile of [9, 11, 13, 15, 17]) {
     const device = new FirmwareFakeDevice(); device.mode = 'current-unlimited'; device.profile = profile;
     await expect(new ToffeeLightingAPI(new ToffeeHIDDevice(device as unknown as HIDDevice)).getPowerStatus()).rejects.toThrow('Inconsistent');
   }
@@ -81,6 +83,41 @@ test('older normal recovery retains cap200 and new normal refuses a cap200 image
   await expect(connection(legacy).verify({...manifest[0], profile: 11})).rejects.toThrow('restarted');
   const wrong = new FirmwareFakeDevice(); wrong.frontBadgeMax = 200;
   await expect(connection(wrong).verify(manifest[0])).rejects.toThrow('does not match');
+});
+test('500 mA USB profile requires the 485 mA whole-board cap before settings restoration', async () => {
+  const choice = manifest.find(entry => entry.id === 'usb-500ma')!;
+  const wrong = new FirmwareFakeDevice(); wrong.profile = 17; wrong.boardLimitMa = 450;
+  await expect(connection(wrong).verify(choice)).rejects.toThrow('does not match');
+  expect(wrong.packets.some(p => [3, 0x13, 0x0f].includes(p[0]))).toBe(false);
+  const matching = new FirmwareFakeDevice(); matching.profile = 17; matching.boardLimitMa = 485;
+  const power = await new ToffeeLightingAPI(new ToffeeHIDDevice(matching as unknown as HIDDevice)).getPowerStatus();
+  expect(power.boardLimitMa).toBe(485); expect(power.ledBudgetMa).toBe(410);
+  expect(power.currentUnlimited).toBe(false);
+  // Reach uptime verification only after the real profile/budget checks accept it.
+  matching.restarted = true;
+  await expect(connection(matching).verify(choice)).rejects.toThrow('restarted');
+});
+test('each new image must advertise RGBLight before VIA restore', async () => {
+  for (const choice of manifest) {
+    const device = new FirmwareFakeDevice();
+    device.profile = choice.profile;
+    device.mode = choice.mode;
+    if (choice.id === 'usb-500ma') device.boardLimitMa = 485;
+    device.underglowCount = 0;
+    await expect(connection(device).verify(choice)).rejects.toThrow('43 underglow');
+    expect(device.packets.some(p => [3,0x13,0x0f].includes(p[0]))).toBe(false);
+  }
+});
+test('previous 450 mA and protocol 2 manual recoveries retain their original requirements', async () => {
+  const device = new FirmwareFakeDevice();
+  device.profile = 15; device.boardLimitMa = 450; device.underglowCount = 0; device.restarted = true;
+  const {qmkUnderglow, ...oldUsb} = manifest[3];
+  await expect(connection(device).verify({...oldUsb, profile: 15})).rejects.toThrow('restarted');
+  await expect(connection(device).verify(manifest[3])).rejects.toThrow('does not match');
+  device.mode = 'manual'; device.profile = 0x8006; device.lightingProtocol = 2; device.build = 0x26101002;
+  const oldManual = {...manifest[1], testBuild: device.build, lightingProtocol: 2, qmkUnderglow: undefined};
+  await expect(connection(device).verify(oldManual)).rejects.toThrow('restarted');
+  await expect(connection(device).verify(manifest[1])).rejects.toThrow('Wrong manual test build');
 });
 test('old normal firmware cannot masquerade as the new animation build', async () => {
   const device = new FirmwareFakeDevice(); device.lightingProtocol = 2;

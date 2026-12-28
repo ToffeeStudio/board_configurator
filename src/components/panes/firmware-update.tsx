@@ -58,11 +58,13 @@ export function FirmwareUpdate() {
     return () => {cancelled = true; release?.();};
   }, []);
   useEffect(() => {
-    fetch('/firmware-downloads/manifest.json').then(async response => {
+    fetch('/firmware-downloads/manifest.json', {cache: 'no-store'}).then(async response => {
       if (!response.ok) throw new Error('Firmware catalogue unavailable.');
       const entries: FirmwareChoice[] = await response.json();
-      if (entries.length !== 3 || entries.some(v => !['normal', 'manual', 'current-unlimited'].includes(v.id) ||
-          v.file !== v.id + '.uf2' || !/^[0-9a-f]{64}$/.test(v.sha256) || ![2,3].includes(v.lightingProtocol)))
+      const ids = ['normal', 'manual', 'current-unlimited', 'usb-500ma'];
+      if (entries.length !== ids.length || new Set(entries.map(v => v.id)).size !== ids.length ||
+          entries.some(v => !ids.includes(v.id) || v.qmkUnderglow !== true ||
+          (v.id === 'usb-500ma' && v.profile !== 17) || v.file !== v.id + '.uf2' || !/^[0-9a-f]{64}$/.test(v.sha256) || v.lightingProtocol !== 3))
         throw new Error('Invalid firmware catalogue.');
       setChoices(entries);
     }).catch(failure => {setMessage(failure.message); setError(true);});
@@ -252,6 +254,7 @@ export function FirmwareUpdate() {
       <details className="support">
         <summary>Update details &amp; saved backups</summary>
         <p>{choice?.description}</p>
+        {choice?.qmkUnderglow && <p>Includes all 43 VIA underglow options.</p>}
         {choice && <small>SHA-256: <code>{choice.sha256}</code></small>}
         <p><small>Private keymaps/macros and original affected firmware sectors stay in this browser only. Nothing is uploaded. Backups survive reloads here; clearing site data removes them. This is not a full-device dump.</small></p>
         {!recovery && <select aria-label="Recovery backup" value={backup?.id || ''} disabled={busy || phase !== 'idle'} onChange={event => {

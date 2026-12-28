@@ -2,10 +2,10 @@
 export class FirmwareFakeDevice extends EventTarget {
   vendorId = 0x1067; productId = 0x626d;
   collections = [{usagePage: 0xff60, usage: 0x61}];
-  opened = true; profile = 13; mode = 'normal'; build = 0x26101002;
-  baseMa = 75;
+  opened = true; profile = 13; mode = 'normal'; build = 0x26122701;
+  baseMa = 75; boardLimitMa = 940;
   frontBadgeMax = 190;
-  lightingProtocol = 3;
+  lightingProtocol = 3; underglowCount = 43;
   packets: number[][] = []; booted = false; timeout = false; badEcho = false; restarted = false;
   keymap = new Uint8Array(144).fill(7); macros = new Uint8Array(56).fill(5); layout = new Uint8Array([1, 2, 3, 4]);
   async open() {this.opened = true;}
@@ -22,12 +22,14 @@ export class FirmwareFakeDevice extends EventTarget {
       if (packet[1] === 0x88) {
         reply[1] = this.mode === 'manual' ? 1 : 2;
         reply[2] = 1 | 4 | 16 | (this.mode === 'manual' ? 32 : this.mode === 'current-unlimited' ? 64 : 0);
-        [this.profile, 10, 5, 940, this.baseMa, 0, 1000, this.mode === 'normal' ? 800 : 950, 1000, 1000, 940 - this.baseMa]
+        [this.profile, 10, 5, this.boardLimitMa, this.baseMa, 0, 1000,
+          this.mode === 'normal' ? Math.min(800, this.boardLimitMa - this.baseMa) : 950,
+          1000, 1000, this.boardLimitMa - this.baseMa]
           .forEach((v, i) => view.setUint16(3 + i * 2, v, true));
         reply[25] = reply[1] === 2 ? this.frontBadgeMax : 0;
       } else if (packet[1] === 0x86) {reply[1] = 1; view.setUint32(9, this.build, true);}
-      else if (packet[1] === 0x85) reply.set(this.mode === 'manual' || this.lightingProtocol === 2
-        ? [2,66,22,16,104,9] : [3,66,22,16,104,45,6],1);
+      else if (packet[1] === 0x85) reply.set(this.lightingProtocol === 2
+        ? [2,66,22,16,104,9] : [3,66,22,16,104,45,6,this.underglowCount],1);
       else throw new Error('Forbidden custom command in updater');
     } else if (packet[0] === 1) {reply[1] = 0; reply[2] = 12;}
     else if (packet[0] === 0x11) reply[1] = this.keymap.length / 144;

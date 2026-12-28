@@ -4,7 +4,7 @@ import {DEBUG_ENABLED} from '../../config/debug';
 import {isEmulatedDevice} from '../../utils/toffee_studio/emulated-board';
 import {ToffeeHIDDevice, ToffeeLightingAPI} from '../../utils/toffee_studio/hid';
 import {allOff, appendReading, BASELINE, ALL_CHECKLIST, debugCommand, loadReadings,
-  MIXED_BUILDS, manualStatus, meterValues, mixedPayload, Preset, rawPayload, Reading, readingsCSV,
+  MANUAL_BUILD, MIXED_BUILDS, manualStatus, meterValues, mixedPayload, Preset, rawPayload, Reading, readingsCSV,
   readingsJSON, Sample, verifyPreset, READINGS_KEY} from '../../utils/toffee_studio/manual-measurement';
 import {PowerDebug} from './power-debug';
 
@@ -146,7 +146,7 @@ function MeasurementContent({device, onConnect}: Props) {
     setApplied(null);
     const status = await manualStatus(link.hid, link.api);
     if ('groups' in value && !MIXED_BUILDS.includes(status.build))
-      throw new Error('Mixed-colour states require unlimited build 0x26101001 or 0x26101002.');
+      throw new Error('Mixed-colour states require a supported mixed-colour measurement build.');
     if (!current()) return;
     await allOff(link.hid);
     if (!current()) return;
@@ -201,9 +201,9 @@ function MeasurementContent({device, onConnect}: Props) {
         <b>{device ? device.productName || 'Selected Module' : 'No board selected'}</b>
         <button onClick={onConnect} disabled={busy}>Connect / change board</button>
         <button onClick={check} disabled={!link || busy}>Check firmware</button>
-        <span data-testid="manual-firmware">{ready ? 'Unlimited · 0x' + ready.build.toString(16) + ' · test changes not saved' : 'Manual test firmware required · latest: 0x26101002'}</span>
+        <span data-testid="manual-firmware">{ready ? 'Unlimited · 0x' + ready.build.toString(16) + ' · test changes not saved' : 'Manual test firmware required · latest: 0x' + MANUAL_BUILD.toString(16)}</span>
       </div>
-      {ready && !MIXED_BUILDS.includes(ready.build) && <small>Rows 121–150 require mixed-colour test firmware (0x26101001 or 0x26101002). Original rows remain available.</small>}
+      {ready && !MIXED_BUILDS.includes(ready.build) && <small>Rows 121–150 require mixed-colour test firmware. Original rows remain available.</small>}
       <label><span>PCB identifier</span><input style={{width: '100%'}} placeholder="e.g. PCB-A / PCB-B" value={pcb} disabled={busy}
         onChange={event => {setPcb(event.target.value); setApplied(null);}} maxLength={100}/></label>
       <small>Use the same label to resume. Use a different label for each physical PCB; the same rows make the comparison repeatable. Only one lighting controller/tab at a time.</small>

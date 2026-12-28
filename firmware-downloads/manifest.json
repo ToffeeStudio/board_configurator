@@ -2,34 +2,49 @@
   {
     "id": "normal",
     "name": "Normal · 940 mA",
-    "description": "Profile13: repaired-PCB-B current estimate with front/badge output capped at 190/255. Keeps the 940 mA estimate limit, lighting v3, saved settings and startup fade. Hold both physical Shift keys at startup to save all lighting brightness at zero.",
     "profile": 13,
-    "lightingProtocol": 3,
     "mode": "normal",
     "testBuild": null,
+    "description": "Limits estimated whole-board current to 940 mA. New boards start with rainbow lighting. Keeps saved settings, startup fade and the both-Shift lighting reset.",
+    "lightingProtocol": 3,
+    "qmkUnderglow": true,
     "file": "normal.uf2",
-    "sha256": "3166a155e2a37b6dc3bf67a1ddff3467aa4bc100a0eca08b659963734a17bd94"
+    "sha256": "61715c2919e4b02675f62242125545fdd0533f6bd908390bf47cc37d88c4e315"
   },
   {
     "id": "manual",
     "name": "Unlimited measurement test",
-    "description": "Build 0x26101002. Exact 0–255 output, no current limiter or timeout, starts dark, test lighting not saved. Uses the older informational estimator.",
     "profile": 32774,
-    "lightingProtocol": 2,
     "mode": "manual",
-    "testBuild": 638586882,
+    "testBuild": 638723841,
+    "description": "Build 0x26122701. Starts dark. Raw measurement patterns allow full 0–255 output with no current limiter or timeout. Test lighting changes are temporary. The older current estimate is informational only.",
+    "lightingProtocol": 3,
+    "qmkUnderglow": true,
     "file": "manual.uf2",
-    "sha256": "d5c464123806a9b4c6dd9783a18bcb4809ad786192e773dad042268718d04f42"
+    "sha256": "07116f15ca53672519a70ba61a61381a4064ff0665327f7a6ae41dede5eacfa2"
   },
   {
     "id": "current-unlimited",
     "name": "Normal · no current limit",
-    "description": "Profile14: the same repaired-PCB-B estimate with current limiting disabled and front/badge output capped at 190/255. Lighting v3, saves and startup fade retained. Hold both physical Shift keys at startup to save all lighting brightness at zero. Saved high output returns after ordinary restart. Not physically flashed.",
     "profile": 14,
-    "lightingProtocol": 3,
     "mode": "current-unlimited",
     "testBuild": null,
+    "description": "Disables the current limiter. Keeps the 190/255 front and badge ceiling, startup fade, saved settings and both-Shift reset. Saved high output returns after restart.",
+    "lightingProtocol": 3,
+    "qmkUnderglow": true,
     "file": "current-unlimited.uf2",
-    "sha256": "15fbb706b3814614716d7862e076a8785ac4bd438d2cbc51f4155c819b7b8a12"
+    "sha256": "aef13fbbc14ac2cfc2fbf20d9a4f4ad3d8cd151cfe861ec06c889133ccd83334"
+  },
+  {
+    "id": "usb-500ma",
+    "name": "500 mA USB · 485 mA cap",
+    "profile": 17,
+    "mode": "normal",
+    "testBuild": null,
+    "description": "Limits estimated whole-board current to 485 mA, including 75 mA for the board and 410 mA for LEDs. The 15 mA headroom may be smaller than the estimation error. Actual current can exceed 500 mA. Keeps saved settings, startup fade and both-Shift reset.",
+    "lightingProtocol": 3,
+    "qmkUnderglow": true,
+    "file": "usb-500ma.uf2",
+    "sha256": "3e9179a6c8b595225842eb4d8f5fe90646237f0a87b7f54ad90318d4637ecf82"
   }
 ]
