@@ -1,5 +1,4 @@
-import './GlowButton.css';
-import { useState, useEffect } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { gsap } from 'gsap';
 import chroma from 'chroma-js';
 import { GlowButton, GlowButtonInner, GlowButtonGradient } from './GlowButtonStyledComponents'
@@ -26,56 +25,34 @@ const brightenColor = (hex: any, percent: any) => {
   return newHex;
 }
 
-const generateGlowButtons = () => {
-  document.querySelectorAll('.glow-button').forEach((button) => {
-    button.addEventListener('pointermove', (e: any) => {
-      const rect = button.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      gsap.to(button, {
-        '--pointer-x': `${x}px`,
-        '--pointer-y': `${y}px`,
-        duration: 0.6,
-      });
-
-      gsap.to(button, {
-        '--button-glow': chroma
-          .mix(
-            getComputedStyle(button).getPropertyValue('--button-glow-start').trim(),
-            getComputedStyle(button).getPropertyValue('--button-glow-end').trim(),
-            x / rect.width
-          )
-          .hex(),
-        duration: 0.2,
-      });
-    });
-  });
-};
-
-
 export default ({onClick, children, forceOn, sx, square, basic}: any) => {
 
   const theme = useAppSelector(getSelectedTheme);
 
-  const [ hovered, setHovered ] = useState(false);
-  useEffect(() => {
-    if (!basic) {
-      generateGlowButtons();
-      window.addEventListener('resize', generateGlowButtons);
-      return () => {
-        window.removeEventListener('resize', generateGlowButtons);
-      };
-    }
-  }, [basic]);
+  const [hovered, setHovered] = useState(false);
+  const glowing = forceOn || hovered;
 
-  // Border Logic:
-  // Basic Mode: Always solid border. Dim (4D) by default, Opaque (FF) on hover.
-  // Glow Mode: Transparent (00) when glowing (so gradient shows), Opaque (FF) when static.
+  const moveGlow = (event: PointerEvent<HTMLDivElement>) => {
+    const button = event.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    gsap.to(button, {
+      '--pointer-x': `${x}px`,
+      '--pointer-y': `${y}px`,
+      duration: 0.6,
+    });
+    gsap.to(button, {
+      '--button-glow': chroma.mix(theme.glow[2], theme.glow[3], x / rect.width).hex(),
+      duration: 0.2,
+    });
+  };
+
   const borderColor = theme.glow?.[4] || '#fff';
   const borderStyle = basic 
     ? `1px solid ${borderColor}${hovered ? 'FF' : '6D'}`
-    : (forceOn || hovered) ? `1px solid ${borderColor}00` : `1px solid ${borderColor}FF`;
+    : glowing ? `1px solid ${borderColor}00` : `1px solid ${borderColor}FF`;
 
   return (
     <GlowButton
@@ -84,12 +61,11 @@ export default ({onClick, children, forceOn, sx, square, basic}: any) => {
         border: borderStyle,
       }}
       onClick={onClick}
+      onPointerMove={basic ? undefined : moveGlow}
       onMouseEnter={()=>setHovered(true)}
       onMouseLeave={()=>setHovered(false)}
       $buttonShineLeft={theme.glow[0]}
       $buttonShineRight={theme.glow[1]}
-      $buttonGlowStart={theme.glow[2]}
-      $buttonGlowEnd={theme.glow[3]}
       $buttonBackground={theme.glow[6]}
       $buttonShadow={theme.glow[7]}
       $square={square}
@@ -105,14 +81,9 @@ export default ({onClick, children, forceOn, sx, square, basic}: any) => {
       >
         {children}
       </GlowButtonInner>
-      <GlowButtonGradient
-        className="gradient"
-        $square={square}
-        $basic={basic}
-        style={{
-          opacity: (hovered || forceOn) ? 100 : 0
-        }} 
-      />
+      {!basic && (
+        <GlowButtonGradient className="gradient" style={{opacity: glowing ? 1 : 0}} />
+      )}
     </GlowButton>
   );
 };

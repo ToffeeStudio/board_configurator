@@ -1,12 +1,10 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 
 interface GlowButtonProps {
   $buttonBackground: string;
   $buttonShadow: string;
   $buttonShineLeft: string;
   $buttonShineRight: string;
-  $buttonGlowStart: string;
-  $buttonGlowEnd: string;
   $square?: boolean;
   $basic?: boolean;
 }
@@ -17,8 +15,6 @@ export const GlowButton = styled.div<GlowButtonProps>`
   --button-shadow: ${props => props.$buttonShadow};
   --button-shine-left: ${props => props.$buttonShineLeft};
   --button-shine-right: ${props => props.$buttonShineRight};
-  --button-glow-start: ${props => props.$buttonGlowStart};
-  --button-glow-end: ${props => props.$buttonGlowEnd};
   --button-padding: 1px;
   --button-radius: ${props => props.$square ? '8px' : '12px'};
 
@@ -105,34 +101,32 @@ export const GlowButtonInner = styled.div<GlowButtonInnerProps>`
   }
 `
 
-interface GlowButtonGradientProps {
-  $square?: boolean;
-  $basic?: boolean;
-}
+const glowButtonSpin = keyframes`
+  to { transform: rotate(1turn); }
+`;
 
-export const GlowButtonGradient = styled.div<GlowButtonGradientProps>`
-  opacity: 0;
-  display: ${props => props.$basic ? 'none' : 'block'};
-  transition: all 200ms ease-out;
+export const GlowButtonGradient = styled.div`
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  -webkit-mask-image: -webkit-radial-gradient(white, black);
-  
-  /* Only skew/rotate for rectangular buttons */
-  transform: ${props => props.$square ? 'none' : 'scaleY(1.02) scaleX(1.05) rotate(-0.35deg)'};
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+
+  /* A real border stays visible when the face and its padding round to the same pixel. */
+  border: 1px solid transparent;
+  border-radius: calc(var(--button-radius) - 1px);
+  mask: linear-gradient(white 0 0) padding-box, linear-gradient(white 0 0);
+  mask-composite: exclude;
 
   &::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    transform: scale(1.14) translateY(-15%) rotate(0deg) translateZ(0);
-    padding-bottom: 100%;
-    border-radius: 50%;
+    /* Keep every corner covered as the gradient rotates. */
+    inset: 50% auto auto 50%;
+    width: 150%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
     background: linear-gradient(90deg, var(--button-shine-left), var(--button-shine-right));
-    animation: rotate linear 2s infinite;
+    animation: ${glowButtonSpin} 2s linear infinite;
   }
-`
+`;
