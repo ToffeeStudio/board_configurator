@@ -29,6 +29,7 @@ const Wheel = styled.div`
   flex: none;
   width: 112px;
   height: 112px;
+  @media (max-width: 839px) { width: 94px; height: 94px; }
   border-radius: 50%;
   background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)),
     conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);

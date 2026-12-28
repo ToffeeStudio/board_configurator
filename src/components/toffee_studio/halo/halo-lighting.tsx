@@ -129,6 +129,10 @@ const Bar = styled.section`
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 14px 32px;
+  @media (max-width: 839px) {
+    padding: 10px 22px;
+    row-gap: 10px;
+  }
   @media (min-width: 840px) and (max-width: 1277px) {
     column-gap: 12px;
     > div:first-child { flex-basis: 100%; }

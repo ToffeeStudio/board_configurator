@@ -26,6 +26,13 @@ const Header = styled.header`
   > nav {
     flex-shrink: 0;
   }
+  @media (max-width: 839px) {
+    &:has(> nav) {
+      justify-content: center;
+      padding: 0;
+      > div { position: absolute; clip-path: inset(50%); }
+    }
+  }
   h1 {
     margin: 0;
     font-size: 30px;
