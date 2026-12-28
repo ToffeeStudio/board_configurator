@@ -122,9 +122,12 @@ html[data-theme-mode='light'] {
   font-family: GothamRounded;
   src: url(/fonts/GothamRoundedBook_21018.ttf) format('opentype');
 }
+/* Keycap symbols only: Symbola 7.07 cut to the Arrows, Misc Technical, Geometric Shapes and
+   Supplemental Arrows-C blocks (73 KB instead of 2.2 MB). Its licence allows modified copies. */
 @font-face {
   font-family: Symbola;
-  src: url(/fonts/Symbola.ttf) format('opentype');
+  src: url(/fonts/Symbola-keycaps.ttf) format('truetype');
+  unicode-range: U+2190-21FF, U+2300-23FF, U+25A0-25FF, U+1F800-1F8FF;
 }
 
 @keyframes border-glow {

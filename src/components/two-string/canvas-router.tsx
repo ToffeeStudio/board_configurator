@@ -1,4 +1,3 @@
-import {useProgress} from '@react-three/drei';
 import {DefinitionVersionMap, KeyColorType} from '@the-via/reader';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {shallowEqual} from 'react-redux';
@@ -31,7 +30,19 @@ import {Design} from '../n-links/keyboard/design';
 import {Test} from '../n-links/keyboard/test';
 import {LayerControl} from '../panes/configure-panes/layer-control';
 import {Badge} from '../panes/configure-panes/badge';
-import KeyboardCaseImg from '../../assets/images/case.png';
+import KeyboardCaseImg from '../../assets/images/case.webp';
+
+// Called from the connect screen: fetch and decode the case image and load the legend fonts while
+// the user connects, so the board appears whole. The image is kept so it stays in memory.
+let preloadedCase: HTMLImageElement | undefined;
+export function preloadBoard() {
+  if (preloadedCase) return;
+  preloadedCase = new Image();
+  preloadedCase.src = KeyboardCaseImg;
+  preloadedCase.decode().catch((error) => console.warn('Board case image preload failed:', error));
+  document.fonts.load('600 16px Archivo');
+  document.fonts.load('16px Symbola', '←');
+}
 
 // The board (canvas keycaps and case overlay) shows on Configure and, read-only, on Lighting.
 const LIGHTING_PATH = '/toffee-lighting';
@@ -120,7 +131,6 @@ export const CanvasRouter = () => {
   const body = useRef(document.body);
   const containerRef = useRef<HTMLDivElement>(null);
   const loadProgress = useAppSelector(getLoadProgress);
-  const {progress} = useProgress();
   const dispatch = useAppDispatch();
   
   const [absoluteRect, setAbsoluteRect] = useState<DOMRect | null>(null);
@@ -172,7 +182,9 @@ export const CanvasRouter = () => {
   );
   
   const hideDesignScene = '/design' === path && !versionDefinitions.length;
-  const hideConfigureScene = isBoardPage(path) && (!selectedDefinition || (loadProgress + progress / 100) / 2 !== 1);
+  // Only the keymap gates the 2D board. It used to wait for the 3D loader's progress too, which only
+  // the 3D models' startup download (no longer made) ever completed.
+  const hideConfigureScene = isBoardPage(path) && (!selectedDefinition || loadProgress !== 1);
   const terrainOnClick = useCallback(() => {
     if (true) {
       dispatch(updateSelectedKey(null));

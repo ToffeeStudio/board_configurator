@@ -69,6 +69,17 @@ try {
   await page.screenshot({path: screenshot});
   check('Emulated board loads the Configure page with the real board graphic (66 keys) and a visible status');
 
+  // The Module has one fixed layout and no screen (Ethan, 8 Nov).
+  assert.equal(await text('Layouts').count(), 0);
+  assert.equal(await text('Display').count(), 0);
+  const caseImage = await page.evaluate(() => [...document.querySelectorAll('div')]
+    .map((element) => getComputedStyle(element))
+    .find((style) => style.mixBlendMode === 'screen' && style.backgroundImage !== 'none')?.backgroundImage);
+  assert.match(caseImage!, /\/case[\w-]*\.webp/);
+  assert.ok(await page.evaluate(() => performance.getEntriesByType('resource')
+    .some((entry) => /\/case[\w-]*\.webp/.test(entry.name) && entry.initiatorType === 'img')));
+  check('No Layouts tab or Display page; the case overlay is the WebP, which the connect screen preloaded');
+
   await nav('Lighting').click();
   await page.waitForURL(url => url.pathname === '/toffee-lighting' && url.searchParams.get('debug') === '1');
   for (const tab of ['Underglow', 'Front Lighting', 'Per-Key LED', 'Badge']) await text(tab).waitFor();

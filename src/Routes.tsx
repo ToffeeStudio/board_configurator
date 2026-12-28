@@ -15,7 +15,7 @@ import PANES from './utils/pane-config';
 import {Home} from './components/Home';
 import {createGlobalStyle} from 'styled-components';
 import {CanvasRouter as CanvasRouter3D} from './components/three-fiber/canvas-router';
-import {CanvasRouter as CanvasRouter2D} from './components/two-string/canvas-router';
+import {CanvasRouter as CanvasRouter2D, preloadBoard} from './components/two-string/canvas-router';
 import {TestContext} from './components/panes/test';
 import {useMemo, useState, useEffect} from 'react';
 import {OVERRIDE_HID_CHECK} from './utils/override';
@@ -85,6 +85,8 @@ const Loader: React.FC = () => {
   const noSupportedIds = !Object.values(supportedIds).length;
   const noConnectedDevices = !Object.values(connectedDevices).length;
   const [showButton, setShowButton] = useState<boolean>(false);
+
+  useEffect(preloadBoard, []);
 
   useEffect(() => {
     const timeout = setTimeout(() => {

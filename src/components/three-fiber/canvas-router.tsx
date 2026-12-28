@@ -9,7 +9,6 @@ import {
 } from '@react-three/drei';
 import {Canvas} from '@react-three/fiber';
 import {DefinitionVersionMap, KeyColorType} from '@the-via/reader';
-import cubeySrc from 'assets/models/cubey.glb';
 import glbSrc from 'assets/models/keyboard_components.glb';
 import React, {Suspense, useCallback, useEffect, useMemo, useRef} from 'react';
 import {shallowEqual} from 'react-redux';
@@ -37,8 +36,8 @@ import {Test} from '../n-links/keyboard/test';
 import {Camera} from './camera';
 import {UpdateUVMaps} from './update-uv-maps';
 
-useGLTF.preload(cubeySrc, true, true);
-useGLTF.preload(glbSrc, true, true);
+// No module-level useGLTF.preload: the app draws the 2D board, so the 3D models (1.2 MB) and
+// their decoder load only when the 3D board renders.
 
 const KeyboardBG: React.FC<{
   color: string;
