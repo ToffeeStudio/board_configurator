@@ -6,7 +6,7 @@ export class FirmwareFakeDevice extends EventTarget {
   baseMa = 75; boardLimitMa = 940;
   usbConfigured = true; frameValid = true; startupPermille = 1000;
   frontBadgeMax = 190;
-  lightingProtocol = 3; underglowCount = 43;
+  editionId = 1; lightingProtocol = 3; underglowCount = 43;
   packets: number[][] = []; booted = false; timeout = false; badEcho = false; restarted = false;
   keymap = new Uint8Array(144).fill(7); macros = new Uint8Array(56).fill(5); layout = new Uint8Array([1, 2, 3, 4]);
   async open() {this.opened = true;}
@@ -36,7 +36,7 @@ export class FirmwareFakeDevice extends EventTarget {
         if (reply[1] === 3) reply.set([30, 36, 1], 23);
       } else if (packet[1] === 0x86) {reply[1] = 1; view.setUint32(9, this.build, true);}
       else if (packet[1] === 0x85) reply.set(this.lightingProtocol === 2
-        ? [2,66,22,16,104,9] : [3,66,22,16,104,45,6,this.underglowCount],1);
+        ? [2,66,22,16,104,9] : [3,66,22,16,104,45,6,this.underglowCount, ...(this.mode === 'manual' ? [] : [30, 36, 175, this.editionId])],1);
       else throw new Error('Forbidden custom command in updater');
     } else if (packet[0] === 1) {reply[1] = 0; reply[2] = 12;}
     else if (packet[0] === 0x11) reply[1] = this.keymap.length / 144;

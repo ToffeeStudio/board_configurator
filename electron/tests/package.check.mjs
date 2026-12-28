@@ -50,7 +50,7 @@ test('packaged renderer, offline firmware assets, and private storage survive re
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
         return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') === sha256;
       }));
-    })).toEqual([true]);
+    })).toEqual([true, true, true]);
     await page.evaluate(() => localStorage.setItem('desktop-check', 'saved'));
     await app.close();
     app = await launch(profile);

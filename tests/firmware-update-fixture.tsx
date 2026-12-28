@@ -12,6 +12,10 @@ if (new URLSearchParams(location.search).has('recovery')) device.booted = true;
 const fixture = {usbGranted: ['granted', 'reconnect', 'readback-failure'].includes(scenario!),
   hidAfterReboot: scenario !== 'reconnect', rebooted: false, cancelUSB: scenario === 'cancel', usbRequests: 0, hidRequests: 0,
   archiveBeforeErase: true, verifiedBeforeReboot: true, savedStatus: 'none', originalIntact: true};
+let pickedColour = '';
+document.addEventListener('change', event => {
+  if (event.target instanceof HTMLSelectElement && event.target.id === 'case-colour') pickedColour = event.target.value;
+});
 const usb = new FirmwareFakeUSB(() => {
   fixture.rebooted = true;
   device.booted = false;
@@ -21,6 +25,10 @@ const usb = new FirmwareFakeUSB(() => {
   device.profile = {normal: 19, manual: 0x8006, 'current-unlimited': 20, 'usb-500ma': 18}[choice as 'normal'];
   device.boardLimitMa = choice === 'usb-500ma' ? 485 : 940;
   device.lightingProtocol = 3;
+  if (!device.editionId && choice !== 'manual') {
+    const picked = pickedColour;
+    if (picked) device.editionId = ['white', 'blue', 'black'].indexOf(picked) + 1;
+  }
 });
 usb.corruptReadback = scenario === 'readback-failure';
 if (scenario === 'storage-failure') {

@@ -1,3 +1,4 @@
+import {EDITIONS, type Edition} from '../../utils/toffee_studio/edition';
 import {DEBUG_ENABLED} from '../../config/debug';
 import {CommandID, PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from '../../utils/toffee_studio/hid';
 import {isEmulatedBoardConnected, isEmulatedDevice} from '../../utils/toffee_studio/emulated-board';
@@ -5,11 +6,46 @@ import {availableModules, ModuleConnection, selectModule} from '../../utils/toff
 export {MODULE_FILTER} from '../../utils/toffee_studio/module-via';
 
 export type FirmwareChoice = {
+  edition?: Edition; // Missing on the measurement image and in pre-edition recovery records.
   id: string; name: string; description: string; file: string; sha256: string;
   profile: number; mode: 'normal' | 'manual' | 'current-unlimited'; testBuild: number | null;
   lightingProtocol: number;
   qmkUnderglow?: true; // Absent in recovery records created before the RGBLight release.
 };
+export function validFirmwareFile(choice: FirmwareChoice) {
+  return (choice.edition === undefined || (choice.id !== 'manual' && EDITIONS.includes(choice.edition))) &&
+    choice.file === choice.id + (choice.edition ? '-' + choice.edition : '') + '.uf2' &&
+    /^[0-9a-f]{64}$/.test(choice.sha256);
+}
+
+// One visible option per profile, with a different verified image for each case.
+export function firmwareCatalogue(entries: FirmwareChoice[], debug: boolean) {
+  const profiles = [
+    ['usb-500ma', 18, 'normal'], ['normal', 19, 'normal'],
+    ['manual', 0x8006, 'manual'], ['current-unlimited', 20, 'current-unlimited'],
+  ] as const;
+  const choices: FirmwareChoice[] = [];
+  for (const [id, profile, mode] of profiles.slice(0, debug ? 4 : 1)) {
+    for (const edition of id === 'manual' ? [undefined] : EDITIONS) {
+      const choice = entries.find(v => v.id === id && v.edition === edition);
+      if (!choice || !validFirmwareFile(choice) || choice.profile !== profile || choice.mode !== mode ||
+          choice.testBuild !== (id === 'manual' ? 0x26122801 : null) ||
+          choice.qmkUnderglow !== true || choice.lightingProtocol !== 3)
+        throw new Error('Missing or invalid firmware image for ' + id + ' ' + (edition ?? 'measurement'));
+      choices.push(choice);
+    }
+  }
+  if (choices.length !== entries.length || new Set(entries.map(v => v.sha256)).size !== entries.length)
+    throw new Error('Invalid firmware catalogue.');
+  return choices;
+}
+
+export function matchFirmware(choices: FirmwareChoice[], id: string, edition: Edition | undefined) {
+  const choice = choices.find(v => v.id === id && v.edition === (id === 'manual' ? undefined : edition));
+  if (!choice) throw new Error('No matching firmware for this keyboard colour. No firmware written.');
+  return choice;
+}
+
 export type ViaSettings = {layers: number; keymap: string; macros: string; layout: string};
 const requireRealModule = () => {
   if (isEmulatedBoardConnected()) throw new Error('Firmware updates need a real Module. Disconnect the emulated board first.');
@@ -63,6 +99,10 @@ export class FirmwareConnection extends ModuleConnection {
     super(device);
     requireRealModule();
     if (isEmulatedDevice(device)) throw new Error('Firmware updates need a real Module, not the emulated board.');
+  }
+  async readEdition() {
+    const lighting = new ToffeeLightingAPI(new ToffeeHIDDevice(this.device));
+    return (await lighting.getCapabilities()).edition;
   }
   private async buffer(code: number, size: number) {
     const bytes = new Uint8Array(size);
@@ -146,6 +186,8 @@ export class FirmwareConnection extends ModuleConnection {
       throw new Error('Connected firmware does not match the selected lighting protocol. No backup written.');
     if (choice.qmkUnderglow && !capabilities.qmkUnderglow)
       throw new Error('Connected firmware does not support all 43 underglow options. No backup written.');
+    if (choice.edition && capabilities.edition !== choice.edition)
+      throw new Error('Keyboard colour does not match the selected edition. No backup written.');
     // Startup is reported by the LED driver, even when all saved lighting is off.
     let previous = await this.uptime();
     const deadline = performance.now() + 5000;

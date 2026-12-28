@@ -1,8 +1,9 @@
+import {EDITIONS, type Edition} from '../../utils/toffee_studio/edition';
 import {HALO} from '../../utils/themes';
 import {useEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
 import {DEBUG_ENABLED, FIRMWARE_PATH} from '../../config/debug';
-import {chooseModule, fetchFirmware, grantedModules, FirmwareChoice, FirmwareConnection} from './firmware-update';
+import {chooseModule, fetchFirmware, grantedModules, firmwareCatalogue, matchFirmware, FirmwareChoice, FirmwareConnection} from './firmware-update';
 import {chooseBootloader, flashBrowserFirmware, grantedBootloader} from './firmware-webusb';
 import {FirmwareRecovery, readRecoveries, recoveryHash, saveRecovery} from './firmware-recovery';
 import {requireInstallerTarget} from './desktop-target';
@@ -62,7 +63,13 @@ export function FirmwareUpdate() {
   const [message, setMessage] = useState(newBoard ? 'Connect one new Module PCB in BOOTSEL.' :
     recovery ? 'Reconnect the same keyboard, then select its saved update.' : 'Your settings are backed up before the update.');
   const [error, setError] = useState(false);
-  const choice = recovery && backup ? backup.choice : choices.find(entry => entry.id === selected);
+  const [edition, setEdition] = useState<Edition>();
+  const [unknown, setUnknown] = useState(false);
+  const profiles = choices.filter((entry, index) => choices.findIndex(v => v.id === entry.id) === index);
+  const choice = recovery && backup ? backup.choice : profiles.find(entry => entry.id === selected);
+  const needsColour = selected !== 'manual' && (newBoard || (recovery ? recoverySelection === 'none' : unknown));
+  const target = (recovery && backup) || phase !== 'idle' ? backup?.choice :
+    choices.find(entry => entry.id === selected && entry.edition === (selected === 'manual' ? undefined : edition));
   useEffect(() => {
     let release: (() => void) | undefined, cancelled = false;
     if (!navigator.locks) {setMessage('This browser needs Web Locks. Use current desktop Chrome or Edge.'); setError(true); return;}
@@ -78,13 +85,7 @@ export function FirmwareUpdate() {
     fetch(debugBuilds ? '/firmware-downloads/debug/manifest.json' : '/firmware-downloads/manifest.json', {cache: 'no-store'}).then(async response => {
       if (!response.ok) throw new Error('Firmware catalogue unavailable.');
       const entries: FirmwareChoice[] = await response.json();
-      const ids = debugBuilds ? ['usb-500ma', 'normal', 'manual', 'current-unlimited'] : ['usb-500ma'];
-      if (entries.length !== ids.length ||
-          new Set(entries.map(v => v.id)).size !== entries.length ||
-          entries.some(v => !ids.includes(v.id) || v.qmkUnderglow !== true ||
-          (v.id === 'usb-500ma' && (v.profile !== 18 || v.mode !== 'normal')) || v.file !== v.id + '.uf2' || !/^[0-9a-f]{64}$/.test(v.sha256) || v.lightingProtocol !== 3))
-        throw new Error('Invalid firmware catalogue.');
-      setChoices(ids.map(id => entries.find(v => v.id === id)!));
+      setChoices(firmwareCatalogue(entries, debugBuilds));
     }).catch(failure => {setMessage(failure.message); setError(true);});
     readRecoveries().then(saved => {setBackups(debugBuilds ? saved : saved.filter(record => record.choice.id === 'usb-500ma' && record.choice.mode === 'normal')); setStorageReady(true);})
       .catch(failure => {setMessage('Local recovery storage unavailable: ' + failure.message); setError(true);});
@@ -186,10 +187,22 @@ export function FirmwareUpdate() {
     const next = new FirmwareConnection(device);
     try {
       const usbLocation = await desktopLocation('module');
+      setMessage('Checking keyboard colour…');
+      // Read again on every attempt so a newly connected board always wins.
+      const reported = selected === 'manual' ? undefined : await next.readEdition();
+      if (selected !== 'manual' && !reported && !(unknown && edition)) {
+        setEdition(undefined);
+        setUnknown(true);
+        setMessage('This firmware has no colour ID. Select the case colour, then press Update firmware again.');
+        return;
+      }
+      const image = matchFirmware(choices, selected, reported ?? edition);
+      setEdition(image.edition);
+      setUnknown(false);
       setMessage('Validating selected firmware and preserving private VIA settings…');
-      const bytes = await fetchFirmware(choice!);
+      const bytes = await fetchFirmware(image);
       const saved: FirmwareRecovery = {version: 2, id: crypto.randomUUID(), createdAt: new Date().toISOString(),
-        choice: choice!, settings: await next.readSettings(), status: 'prepared', serial: null,
+        choice: image, settings: await next.readSettings(), status: 'prepared', serial: null,
         ...(usbLocation ? {usbLocation} : {}),
         targetImage: bytes, flashBase: FLASH_BASE, originalSectors: null, originalSha256: null, verifiedBytes: null};
       await saveRecovery(saved); setBackup(saved); setBackups(await readRecoveries());
@@ -217,8 +230,9 @@ export function FirmwareUpdate() {
     let saved = backup;
     if (!saved) {
       const usbLocation = await desktopLocation('bootloader', undefined, device.serialNumber);
-      const bytes = await fetchFirmware(choice!);
-      saved = {version: 2, id: crypto.randomUUID(), createdAt: new Date().toISOString(), choice: choice!,
+      const image = matchFirmware(choices, selected, edition);
+      const bytes = await fetchFirmware(image);
+      saved = {version: 2, id: crypto.randomUUID(), createdAt: new Date().toISOString(), choice: image,
         settings: null, status: 'prepared', serial: null,
         ...(usbLocation ? {usbLocation} : {}),
         targetImage: bytes, flashBase: FLASH_BASE,
@@ -261,7 +275,7 @@ export function FirmwareUpdate() {
           setMessage('Ready to recover. Select RP2 Boot when Chrome asks.'); setError(false);
         }}>
           <option value="" disabled>Select this keyboard’s update</option>
-          {backups.map(saved => <option key={saved.id} value={saved.id}>{new Date(saved.createdAt).toLocaleString()} · {saved.choice.name} · {saved.status}</option>)}
+          {backups.map(saved => <option key={saved.id} value={saved.id}>{new Date(saved.createdAt).toLocaleString()} · {saved.choice.name} · {saved.choice.edition && saved.choice.edition + ' · '}{saved.status}</option>)}
           <option value="none">No saved backup — reinstall firmware</option>
         </select>
         {phase === 'idle' && backup && ['verified', 'complete'].includes(backup.status) && <>
@@ -276,9 +290,22 @@ export function FirmwareUpdate() {
         </>}
       </>}
       <label htmlFor="firmware-version">Firmware</label>
-      <select id="firmware-version" aria-label="Firmware version" value={choice?.id || selected} disabled={busy || phase !== 'idle' || recovery && !!backup} onChange={e => setSelected(e.target.value)}>
-        {(recovery && backup ? [backup.choice] : choices).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+      <select id="firmware-version" aria-label="Firmware version" value={choice?.id || selected} disabled={busy || phase !== 'idle' || recovery && !!backup} onChange={e => {
+        setSelected(e.target.value);
+        setEdition(undefined);
+        setUnknown(false);
+      }}>
+        {(recovery && backup ? [backup.choice] : profiles).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
       </select>
+      {needsColour && phase === 'idle' ? <>
+        <label htmlFor="case-colour">Keyboard colour</label>
+        <select id="case-colour" value={edition ?? ''} disabled={busy}
+          onChange={event => setEdition(event.target.value as Edition)}>
+          <option value="" disabled>Select the case colour</option>
+          {EDITIONS.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+        </select>
+      </> : target?.edition ? <p>Keyboard colour · {target.edition}</p> :
+        selected !== 'manual' && !recovery && <p><small>The updater reads your keyboard colour before choosing the firmware file.</small></p>}
       {recovery && recoverySelection && <>
         {recoverySelection === 'none' && <p className="warning">Your previous keymap cannot be restored without its backup. The firmware currently on the board may be incomplete.</p>}
         <p><label><input type="checkbox" checked={confirmed} disabled={busy || phase !== 'idle'} onChange={e => setConfirmed(e.target.checked)}/> {recoverySelection !== 'none' ? 'This backup belongs to the only keyboard connected.' : 'Only the intended keyboard is connected. I understand there is no saved keymap to restore.'}</label></p>
@@ -289,11 +316,11 @@ export function FirmwareUpdate() {
           'Only the intended keyboard is connected. I’ll keep it connected to the same USB port.'}
       </label>}
       {choice && choice.mode !== 'normal' && <p className="warning">No current limiting. Overload can disconnect the board. Use your physical meter.</p>}
-      <button ref={actionButton} aria-describedby="firmware-status" disabled={installerDisabled || qualifyInstaller && !recovery && phase === 'idle' && !sameBoard || busy || !choice || !storageReady || !ownsPage || phase === 'done' || phase === 'failed' || !navigator.hid || !usb || recovery && (!confirmed || !recoverySelection)}
+      <button ref={actionButton} aria-describedby="firmware-status" disabled={needsColour && !edition && phase === 'idle' || installerDisabled || qualifyInstaller && !recovery && phase === 'idle' && !sameBoard || busy || !choice || !storageReady || !ownsPage || phase === 'done' || phase === 'failed' || !navigator.hid || !usb || recovery && (!confirmed || !recoverySelection)}
         onClick={advance}>{buttonLabel}</button>
       <p id="firmware-status" className="status" role={error ? 'alert' : 'status'} aria-live="polite">{message}</p>
       {percent !== null && !error && <progress aria-label="Firmware update progress" max={100} value={percent}/>}
-      {newBoard && phase === 'done' && <p>With factory lighting settings, the PCB continuously cycles through a rainbow LED animation.</p>}
+      {newBoard && phase === 'done' && <p>Factory lighting uses the blue shade for the selected case colour.</p>}
       <p><small>{factory ? 'Keep this board connected until the result is shown.' :
         'Keep only this keyboard connected and close other keyboard tabs. Keep the cable connected until the update finishes. Chrome may ask for keyboard and bootloader access.'}</small></p>
       {(!navigator.hid || !usb) && <p className="warning">This browser needs WebHID and WebUSB. Open in desktop Chrome/Edge on HTTPS or localhost. No hardware commands have been sent.</p>}
@@ -322,7 +349,7 @@ export function FirmwareUpdate() {
         <summary>Update details &amp; saved backups</summary>
         <p>{choice?.description}</p>
         {choice?.qmkUnderglow && <p>Includes all 43 VIA underglow options.</p>}
-        {choice && <small>SHA-256: <code>{choice.sha256}</code></small>}
+        {target && <small>SHA-256: <code>{target.sha256}</code></small>}
         <p><small>Private keymaps/macros and original affected firmware sectors stay in this browser only. Nothing is uploaded. Backups survive reloads here; clearing site data removes them. This is not a full-device dump.</small></p>
         {!recovery && <select aria-label="Recovery backup" value={backup?.id || ''} disabled={busy || phase !== 'idle'} onChange={event => {
           const saved = backups.find(entry => entry.id === event.target.value);
@@ -330,13 +357,13 @@ export function FirmwareUpdate() {
           setBackup(saved);
         }}>
           <option value="" disabled>Select a backup</option>
-          {backups.map(saved => <option key={saved.id} value={saved.id}>{new Date(saved.createdAt).toLocaleString()} · {saved.choice.name} · {saved.status}</option>)}
+          {backups.map(saved => <option key={saved.id} value={saved.id}>{new Date(saved.createdAt).toLocaleString()} · {saved.choice.name} · {saved.choice.edition && saved.choice.edition + ' · '}{saved.status}</option>)}
         </select>}
         {backup && exports && <div className="exports">
           {exports.settings && <a href={exports.settings} download="module-settings.json">Download private VIA backup</a>}
           {exports.sectors && <a href={exports.sectors} download={`original-firmware-${backup.id}.bin`}>Download original firmware sectors</a>}
         </div>}
-        {factory ? <p><a href="/firmware-downloads/usb-500ma.uf2" download>Download 500 mA USB UF2</a></p> :
+        {factory ? target?.edition && <p><a href={'/firmware-downloads/' + target.file} download>Download {target.edition} 500 mA USB UF2</a></p> :
           <p><a href={debugBuilds ? '/firmware-downloads/debug/module-firmware-and-updater.zip' : '/firmware-downloads/module-firmware-and-updater.zip'} download>Download existing macOS recovery tools</a>. These are not needed for browser updates.</p>}
       </details>
       {phase === 'done' && <p><a href={restartUrl}>{newBoard ? 'Flash another board' : 'Start a new update'}</a></p>}

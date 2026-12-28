@@ -5,7 +5,7 @@ import {FirmwareFakeUSB} from './firmware-fake-usb';
 import {uf2Payload} from '../src/features/firmware-installer/picoboot';
 const manifest = JSON.parse(readFileSync('firmware-downloads/manifest.json', 'utf8'));
 const image = (file: string) => new Uint8Array(readFileSync('firmware-downloads/' + file));
-test('all four catalogue images: archive before erase, preserve tail, byte-verify, reboot once', async () => {
+test('all edition and measurement images: archive before erase, preserve tail, byte-verify, reboot once', async () => {
   for (const choice of manifest) {
     let rebooted = 0, archived = false;
     const usb = new FirmwareFakeUSB(() => {rebooted++;}), bytes = image(choice.file), payload = uf2Payload(bytes);
@@ -23,19 +23,19 @@ test('all four catalogue images: archive before erase, preserve tail, byte-verif
 });
 test('invalid hash and overlarge UF2 fail before opening or erasing', async () => {
   const usb = new FirmwareFakeUSB(() => {throw new Error('No reboot allowed.');});
-  await expect(flashBrowserFirmware(usb, image('normal.uf2'), '0'.repeat(64), null, async () => {}, async () => {}, () => {})).rejects.toThrow('SHA-256');
+  await expect(flashBrowserFirmware(usb, image('normal-white.uf2'), '0'.repeat(64), null, async () => {}, async () => {}, () => {})).rejects.toThrow('SHA-256');
   await expect(flashBrowserFirmware(usb, new Uint8Array(2 * 1024 * 1024 + 512), '', null, async () => {}, async () => {}, () => {})).rejects.toThrow('first 1 MiB');
   expect(usb.opened).toBe(false); expect(usb.packets).toHaveLength(0);
 });
 test('backup failure stops before any erase or programming', async () => {
   const usb = new FirmwareFakeUSB(() => {throw new Error('No reboot allowed.');});
-  await expect(flashBrowserFirmware(usb, image('normal.uf2'), manifest[0].sha256, null,
+  await expect(flashBrowserFirmware(usb, image('normal-white.uf2'), manifest[0].sha256, null,
     async () => {throw new Error('Storage quota exceeded.');}, async () => {}, () => {})).rejects.toThrow('quota');
   expect(usb.packets.some(p => [3,5,2].includes(p[8]))).toBe(false); expect(usb.opened).toBe(false);
 });
 test('bad readback never reboots or automatically repeats the erase', async () => {
   const usb = new FirmwareFakeUSB(() => {throw new Error('No reboot allowed.');}); usb.corruptReadback = true;
-  await expect(flashBrowserFirmware(usb, image('normal.uf2'), manifest[0].sha256, null, async () => {}, async () => {}, () => {})).rejects.toThrow('readback mismatch');
+  await expect(flashBrowserFirmware(usb, image('normal-white.uf2'), manifest[0].sha256, null, async () => {}, async () => {}, () => {})).rejects.toThrow('readback mismatch');
   expect(usb.packets.filter(p => p[8] === 3)).toHaveLength(1);
   expect(usb.packets.some(p => p[8] === 2)).toBe(false); expect(usb.opened).toBe(false);
 });
@@ -53,13 +53,13 @@ test('wrong identity, missing serial and malformed descriptors fail before erase
     if (failure === 'identity') usb.productId = 99;
     if (failure === 'serial') usb.serialNumber = '';
     if (failure === 'descriptors') usb.configuration.interfaces = [];
-    await expect(flashBrowserFirmware(usb, image('normal.uf2'), manifest[0].sha256, null, async () => {}, async () => {}, () => {})).rejects.toThrow();
+    await expect(flashBrowserFirmware(usb, image('normal-white.uf2'), manifest[0].sha256, null, async () => {}, async () => {}, () => {})).rejects.toThrow();
     expect(usb.packets).toHaveLength(0); expect(usb.opened).toBe(false);
   }
 });
 
 test('explicit recovery repairs interrupted erase/first/middle/last writes and preserves the first original', async () => {
-  const bytes = image('normal.uf2'), count = Math.ceil(uf2Payload(bytes).length / 4096);
+  const bytes = image('normal-white.uf2'), count = Math.ceil(uf2Payload(bytes).length / 4096);
   for (const stopAt of [0, 1, Math.floor(count / 2), count]) {
     const usb = new FirmwareFakeUSB(() => {});
     let original!: Uint8Array, written = 0;
@@ -86,7 +86,7 @@ test('explicit recovery repairs interrupted erase/first/middle/last writes and p
   }
 });
 test('verified-state storage failure stops before reboot; explicit recovery verifies without another erase', async () => {
-  const usb = new FirmwareFakeUSB(() => {}), bytes = image('normal.uf2');
+  const usb = new FirmwareFakeUSB(() => {}), bytes = image('normal-white.uf2');
   let original!: Uint8Array;
   await expect(flashBrowserFirmware(usb, bytes, manifest[0].sha256, null, async sectors => {original = sectors;},
     async () => {throw new Error('Verified record could not be saved.');}, () => {})).rejects.toThrow('could not be saved');
@@ -100,7 +100,7 @@ test('verified-state storage failure stops before reboot; explicit recovery veri
 test('lost reboot acknowledgement retains durable verification and does not retry', async () => {
   const usb = new FirmwareFakeUSB(() => {throw new Error('Lost reboot acknowledgement.');});
   let verified = false;
-  await expect(flashBrowserFirmware(usb, image('normal.uf2'), manifest[0].sha256, null, async () => {},
+  await expect(flashBrowserFirmware(usb, image('normal-white.uf2'), manifest[0].sha256, null, async () => {},
     async () => {verified = true;}, () => {})).rejects.toThrow('Lost reboot');
   expect(verified).toBe(true);
   expect(usb.packets.filter(p => p[8] === 2)).toHaveLength(1);
@@ -109,7 +109,7 @@ test('wrong recovery serial and wrong original range fail before opening', async
   for (const previous of [{serial: 'OTHER-BOARD', sectors: new Uint8Array(4096)},
     {serial: 'SIMULATED-RP2', sectors: new Uint8Array(4096)}]) {
     const usb = new FirmwareFakeUSB(() => {});
-    await expect(flashBrowserFirmware(usb, image('normal.uf2'), manifest[0].sha256, previous,
+    await expect(flashBrowserFirmware(usb, image('normal-white.uf2'), manifest[0].sha256, previous,
       async () => {}, async () => {}, () => {})).rejects.toThrow();
     expect(usb.opened).toBe(false); expect(usb.packets).toHaveLength(0);
   }
@@ -119,7 +119,7 @@ test.each(['open', 'claimInterface', 'close'])('hung %s is bounded and cannot co
     let release!: () => void;
     const original = usb[method as 'open'].bind(usb);
     (usb as any)[method] = async () => {await new Promise<void>(resolve => {release = resolve;}); if (method === 'open') await original();};
-    const work = flashBrowserFirmware(usb, image('normal.uf2'), manifest[0].sha256, null,
+    const work = flashBrowserFirmware(usb, image('normal-white.uf2'), manifest[0].sha256, null,
       async () => {if (method === 'close') throw new Error('Stop before erase.');}, async () => {}, () => {});
     await expect(work).rejects.toThrow(method === 'close' ? 'Stop before erase' : 'timed out');
     const count = usb.packets.length;

@@ -28,7 +28,7 @@ class Usb {
 }
 const session=(usb:Usb)=>new Picoboot(usb as unknown as PicobootDevice,1,4,3);
 test('same UF2 extraction follows the validated block addresses and payload only',()=>{
-  const uf2=new Uint8Array(readFileSync('firmware-downloads/normal.uf2')),binary=uf2Payload(uf2);
+  const uf2=new Uint8Array(readFileSync('firmware-downloads/normal-white.uf2')),binary=uf2Payload(uf2);
   expect(binary.length).toBe(uf2.length / 512 * 256);
   for (let block=0; block<uf2.length/512; block++)
     expect(binary.slice(block*256,(block+1)*256)).toEqual(uf2.slice(block*512+32,block*512+288));
@@ -50,7 +50,7 @@ test('timeout latches failure and a late OUT cannot continue the interrupted com
   expect(usb.packets).toHaveLength(0);
 }, 10000);
 test('read/erase/program/readback preserves bytes beyond the UF2 in its last sector',async()=>{
-  const usb=new Usb(),c=session(usb),payload=uf2Payload(new Uint8Array(readFileSync('firmware-downloads/normal.uf2')));
+  const usb=new Usb(),c=session(usb),payload=uf2Payload(new Uint8Array(readFileSync('firmware-downloads/normal-white.uf2')));
   const affected=Math.ceil(payload.length/4096)*4096;
   await c.prepareRead();const before=await c.readImage(affected,()=>{}),image=eraseImage(payload,before);
   expect(image.slice(payload.length)).toEqual(before.slice(payload.length));

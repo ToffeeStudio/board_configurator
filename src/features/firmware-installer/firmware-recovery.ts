@@ -1,5 +1,5 @@
 import {createStore, get, update, values, UseStore} from 'idb-keyval';
-import {FirmwareChoice, ViaSettings, validateFirmware, validateSettings} from './firmware-update';
+import {FirmwareChoice, ViaSettings, validFirmwareFile, validateFirmware, validateSettings} from './firmware-update';
 import {FLASH_BASE, SECTOR} from './picoboot';
 
 export type FirmwareRecovery = {
@@ -28,7 +28,7 @@ async function readRecord(raw: FirmwareRecovery | LegacyRecovery): Promise<Firmw
   if (record.version !== 2 || !record.id || !record.createdAt || record.flashBase !== FLASH_BASE ||
       !['prepared', 'writing', 'verified', 'complete'].includes(record.status) ||
       !['normal', 'manual', 'current-unlimited', 'usb-500ma'].includes(record.choice.id) ||
-      record.choice.file !== record.choice.id + '.uf2' || !/^[0-9a-f]{64}$/.test(record.choice.sha256))
+      !validFirmwareFile(record.choice))
     throw new Error('Invalid local firmware recovery record. Keep the backup and contact support.');
   if (record.usbLocation !== undefined && !/^[0-9a-f]{64}$/.test(record.usbLocation))
     throw new Error('Invalid USB location in the firmware backup.');

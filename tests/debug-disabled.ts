@@ -24,7 +24,12 @@ const context = {emitFile: (file: {fileName: string}) => emitted.push(file.fileN
 await (firmwarePageEntry().generateBundle as Function).call(context, {}, {'index.html': {type: 'asset', source: '<html></html>'}});
 await (debugFirmwareAssets().generateBundle as Function).call(context, {}, {});
 assert.ok(emitted.includes('toffee-firmware/index.html'));
-assert.ok(emitted.includes('firmware-downloads/manifest.json') && emitted.includes('firmware-downloads/normal.uf2'));
+assert.ok(emitted.includes('firmware-downloads/manifest.json'));
+for (const edition of ['white', 'blue', 'black']) {
+  assert.ok(emitted.includes('firmware-downloads/usb-500ma-' + edition + '.uf2'));
+  assert.ok(!emitted.includes('firmware-downloads/normal-' + edition + '.uf2'));
+  assert.ok(!emitted.includes('firmware-downloads/current-unlimited-' + edition + '.uf2'));
+}
 console.info('PASS: debug off keeps the updater page, USB helpers, static entry and downloads.');
 
 assert.throws(connectEmulatedBoard, /Debug mode/);

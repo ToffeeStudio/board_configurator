@@ -33,9 +33,12 @@ try {
   const html = await (await fetch(fixture, {headers: {accept: '*/*'}})).text();
   await page.route(fixture, (route: any) => route.fulfill({contentType: 'text/html', body: html}));
   const manifest = await (await fetch(new URL('/firmware-downloads/debug/manifest.json', base))).json();
-  for (const mode of ['normal', 'manual', 'current-unlimited', 'usb-500ma']) {
+  for (const choice of manifest) {
+    const mode = choice.id;
     await ready(); await page.getByLabel('Firmware version').selectOption(mode);
     assert.equal(await page.evaluate(() => (window as any).firmwareFixture.packets.length), 0);
+    await page.evaluate((id: number) => {(window as any).firmwareFixture.editionId = id;},
+      ['white', 'blue', 'black'].indexOf(choice.edition) + 1);
     await page.evaluate((mode: string) => {
       (window as any).updaterFixture.usbGranted = mode !== 'manual';
       if (mode === 'usb-500ma') (window as any).firmwareFixture.startupPermille = 500;
@@ -59,7 +62,7 @@ try {
       check('A partial fade holds VIA restoration until the board reports startup complete');
     }
     await page.getByRole('status').filter({hasText: 'Update complete.'}).waitFor({timeout: mode === 'usb-500ma' ? 8000 : 30000});
-    const choice = manifest.find((v: any) => v.id === mode);
+
     const bytes = new Uint8Array(await (await fetch(new URL('/firmware-downloads/' + (choice.id === 'usb-500ma' ? '' : 'debug/') + choice.file, base))).arrayBuffer());
     const payload = uf2Payload(bytes);
     const expected = createHash('sha256').update(payload).digest('hex');
@@ -78,12 +81,26 @@ try {
     assert.equal(actual.original, true); assert.equal(actual.settings, true);
     assert.equal(actual.bootCommands, 1); assert.equal(actual.erases, 1); assert.equal(actual.archiveBeforeErase, true);
     assert.equal(actual.usbRequests, mode === 'manual' ? 1 : 0);
-    check(mode + ': complete automatic flash, original sectors archived first, exact bytes, single erase/reboot and VIA restore');
+    check(choice.file + ': complete automatic flash, original sectors archived first, exact bytes, single erase/reboot and VIA restore');
   }
   await ready();
-  assert.equal(await page.locator('select[aria-label="Recovery backup"] option').count(), 5);
+  assert.equal(await page.locator('select[aria-label="Recovery backup"] option').count(), manifest.length + 1);
   assert.equal(await page.evaluate(() => (window as any).firmwareFixture.packets.length), 0);
-  check('Four separate private backups survive reload; reload sends no HID commands');
+  check('All separate private backups survive reload; reload sends no HID commands');
+  await page.evaluate(() => {
+    (window as any).firmwareFixture.editionId = 0;
+    (window as any).updaterFixture.usbGranted = true;
+  });
+  await page.getByRole('button', {name: 'Update firmware', exact: true}).click();
+  await page.getByLabel('Keyboard colour').waitFor();
+  assert.equal(await page.evaluate(() => (window as any).firmwareFixture.booted), false);
+  assert.equal(await page.evaluate(() => (window as any).usbFixture.packets.length), 0);
+  await page.getByLabel('Keyboard colour').selectOption('black');
+  await page.getByRole('button', {name: 'Update firmware', exact: true}).click();
+  await page.getByRole('status').filter({hasText: 'Update complete.'}).waitFor();
+  assert.equal(await page.evaluate(async () => (await (window as any).recoveryRecords())[0].choice.file), 'usb-500ma-black.uf2');
+  check('Missing edition requires an explicit selection before rebooting and uses that exact file');
+  await ready();
   await page.evaluate(() => {
     (window as any).updaterFixture.usbGranted = true;
     (window as any).updaterFixture.hidAfterReboot = false;

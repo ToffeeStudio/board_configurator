@@ -1,18 +1,19 @@
 import {expect, test} from 'bun:test';
 import {readFileSync} from 'node:fs';
-import {FirmwareConnection, FirmwareChoice, validateFirmware, validateSettings} from '../src/features/firmware-installer/firmware-update';
+import {FirmwareConnection, FirmwareChoice, firmwareCatalogue, matchFirmware, validateFirmware, validateSettings} from '../src/features/firmware-installer/firmware-update';
 import {FirmwareFakeDevice} from './firmware-fake-device';
 import {ToffeeHIDDevice, ToffeeLightingAPI} from '../src/utils/toffee_studio/hid';
 const manifest: FirmwareChoice[] = JSON.parse(readFileSync('firmware-downloads/manifest.json', 'utf8'));
 const connection = (device: FirmwareFakeDevice) => new FirmwareConnection(device as unknown as HIDDevice);
-test('all four complete bundled UF2s match their release hashes', async () => {
+test('all ten complete bundled UF2s match their release hashes', async () => {
   for (const entry of manifest) await validateFirmware(new Uint8Array(readFileSync('firmware-downloads/' + entry.file)), entry.sha256);
-  expect(manifest.map(v => v.profile)).toEqual([19, 0x8006, 20, 18]);
+  expect(manifest.map(v => v.profile)).toEqual([19, 0x8006, 20, 18, 19, 20, 18, 19, 20, 18]);
+  expect(manifest[1].sha256).toBe('a0b850cb3c2eb80ebde45594e39ade2b8d0ced27188cec8768392f3e40d0ec49');
   expect(manifest.every(v => v.lightingProtocol === 3 && v.qmkUnderglow)).toBe(true);
   expect(manifest[1].testBuild).toBe(0x26122801);
 });
 test('truncation, invalid blocks and changed image hashes fail closed', async () => {
-  const image = new Uint8Array(readFileSync('firmware-downloads/normal.uf2'));
+  const image = new Uint8Array(readFileSync('firmware-downloads/normal-white.uf2'));
   await expect(validateFirmware(image.slice(1), manifest[0].sha256)).rejects.toThrow('Incomplete');
   const invalid = image.slice(); invalid[12]++;
   await expect(validateFirmware(invalid, manifest[0].sha256)).rejects.toThrow('sequential');
@@ -53,9 +54,10 @@ test('only explicit boot action sends a single native-equivalent boot packet', a
   expect(device.packets.at(-1)).toEqual([9, 0x79, ...Array(30).fill(0)]);
   expect(device.booted).toBe(true);
 });
-test('all four builds finish verification promptly when startup is already complete', async () => {
+test('all builds finish verification promptly when startup is already complete', async () => {
   for (const choice of manifest) {
     const device = new FirmwareFakeDevice();
+    device.editionId = ['white', 'blue', 'black'].indexOf(choice.edition!) + 1;
     device.profile = choice.profile; device.mode = choice.mode;
     if (choice.id === 'usb-500ma') device.boardLimitMa = 485;
     await connection(device).verify(choice);
@@ -86,6 +88,7 @@ test('waits for USB, a valid LED frame and the completed fade before VIA restora
 test('dark-start and unlimited builds can reconnect before the first LED frame', async () => {
   for (const choice of manifest.filter(entry => entry.mode !== 'normal')) {
     const device = new FirmwareFakeDevice();
+    device.editionId = ['white', 'blue', 'black'].indexOf(choice.edition!) + 1;
     device.mode = choice.mode; device.profile = choice.profile;
     device.frameValid = false; device.startupPermille = 0;
     const send = device.sendReport.bind(device);
@@ -152,6 +155,7 @@ test('500 mA USB profile requires the 485 mA whole-board cap before settings res
 test('each new image must advertise RGBLight before VIA restore', async () => {
   for (const choice of manifest) {
     const device = new FirmwareFakeDevice();
+    device.editionId = ['white', 'blue', 'black'].indexOf(choice.edition!) + 1;
     device.profile = choice.profile;
     device.mode = choice.mode;
     if (choice.id === 'usb-500ma') device.boardLimitMa = 485;
@@ -163,7 +167,7 @@ test('each new image must advertise RGBLight before VIA restore', async () => {
 test('previous 450 mA and protocol 2 manual recoveries retain their original requirements', async () => {
   const device = new FirmwareFakeDevice();
   device.profile = 15; device.boardLimitMa = 450; device.underglowCount = 0; device.restarted = true;
-  const {qmkUnderglow, ...oldUsb} = manifest[3];
+  const {qmkUnderglow, edition, ...oldUsb} = manifest[3];
   await expect(connection(device).verify({...oldUsb, profile: 15})).rejects.toThrow('restarted');
   await expect(connection(device).verify(manifest[3])).rejects.toThrow('does not match');
   device.mode = 'manual'; device.profile = 0x8006; device.lightingProtocol = 2; device.build = 0x26101002;
@@ -198,4 +202,31 @@ test('settings recovery rereads and repairs interruption after first/middle/last
     expect(await connection(device).readSettings()).toEqual(saved);
     expect(device.packets.some(p => p[0] === 9 && p[1] === 0x79)).toBe(false);
   }
+});
+
+test('match the connected edition for every profile and never guess unknown editions', async () => {
+  const debug = firmwareCatalogue(manifest, true);
+  const regular = firmwareCatalogue(manifest.filter(v => v.id === 'usb-500ma'), false);
+  expect(regular.map(v => v.edition)).toEqual(['white', 'blue', 'black']);
+  for (const [id, edition] of ['white', 'blue', 'black'].entries()) {
+    const device = new FirmwareFakeDevice();
+    device.editionId = id + 1;
+    const reported = await connection(device).readEdition();
+    expect(reported).toBe(edition);
+    for (const profile of ['usb-500ma', 'normal', 'current-unlimited'])
+      expect(matchFirmware(debug, profile, reported).file).toBe(profile + '-' + edition + '.uf2');
+    expect(matchFirmware(debug, 'manual', reported).file).toBe('manual.uf2');
+  }
+  expect(() => matchFirmware(regular, 'usb-500ma', undefined)).toThrow('No matching firmware');
+  expect(() => matchFirmware(regular, 'normal', 'blue')).toThrow('No matching firmware');
+  expect(() => firmwareCatalogue(manifest.slice(1), true)).toThrow('Missing');
+  expect(() => firmwareCatalogue(manifest, false)).toThrow('Invalid firmware catalogue');
+  const device = new FirmwareFakeDevice();
+  device.editionId = 0;
+  expect(await connection(device).readEdition()).toBeUndefined();
+  device.editionId = 255;
+  await expect(connection(device).readEdition()).rejects.toThrow('Unknown Module colour');
+  device.editionId = 3;
+  await expect(connection(device).verify(manifest[0])).rejects.toThrow('colour does not match');
+  expect(device.packets.some(p => [3, 0x13, 0x0f].includes(p[0]))).toBe(false);
 });

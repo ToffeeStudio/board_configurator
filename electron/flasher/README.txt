@@ -5,14 +5,14 @@ Firmware: 500 mA USB (485 mA cap) (profile 18)
    Open Toffee Factory Flasher.exe on a 64-bit Windows PC.
 2. Use the station's known-good USB port. Connect only one Module PCB.
 3. For a new board, put it in BOOTSEL (RP2 Boot) before connecting it.
+   Select the case colour for this PCB.
    Confirm that only the intended PCB is connected and click Flash firmware.
 4. If RP2 Boot does not connect, open Windows USB driver setup, click
    Install Windows USB driver, and approve the administrator prompt.
    Use the same port and keep only the intended board connected.
 5. Keep USB connected until you see Board programmed. Firmware readback and
-   startup verified. Once the firmware is flashed, the PCB will continuously
-   cycle through a rainbow LED animation. Confirm the animation on each new
-   PCB, then disconnect it and select Flash another board.
+   startup verified. Check that each zone fades in to the selected edition's
+   shade of blue on the new PCB. Disconnect it and select Flash another board.
 
 For an already programmed Module, use Update a programmed board. The flasher
 backs up its VIA settings, verifies the installed firmware, and restores the

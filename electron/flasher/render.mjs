@@ -9,14 +9,17 @@ const downloads = new URL('../../firmware-downloads/', root);
 
 export async function buildFactoryRenderer(output) {
   const catalogue = JSON.parse(await readFile(new URL('manifest.json', downloads), 'utf8'));
-  const [firmware] = catalogue.filter(entry => entry.id === 'usb-500ma');
-  if (firmware?.file !== 'usb-500ma.uf2' || firmware.profile !== 18 || firmware.mode !== 'normal') {
-    throw new Error('The 500 mA USB firmware release is missing.');
-  }
-
-  const image = await readFile(new URL(firmware.file, downloads));
-  if (createHash('sha256').update(image).digest('hex') !== firmware.sha256) {
-    throw new Error('The bundled 500 mA USB firmware does not match its release checksum.');
+  const entries = catalogue.filter(entry => entry.id === 'usb-500ma');
+  if (entries.length !== 3) throw new Error('Missing USB edition firmware.');
+  const files = [];
+  for (const edition of ['white', 'blue', 'black']) {
+    const firmware = entries.find(entry => entry.edition === edition);
+    if (firmware?.file !== 'usb-500ma-' + edition + '.uf2' || firmware.profile !== 18 || firmware.mode !== 'normal')
+      throw new Error('Invalid factory image for ' + edition);
+    const image = await readFile(new URL(firmware.file, downloads));
+    if (createHash('sha256').update(image).digest('hex') !== firmware.sha256)
+      throw new Error('Factory firmware checksum mismatch for ' + edition);
+    files.push([firmware.file, image]);
   }
   await build({
     configFile: false,
@@ -29,6 +32,6 @@ export async function buildFactoryRenderer(output) {
   await rename(new URL('index.html', output), new URL('toffee-firmware/index.html', output));
   const assets = new URL('firmware-downloads/', output);
   await mkdir(assets);
-  await writeFile(new URL(firmware.file, assets), image);
-  await writeFile(new URL('manifest.json', assets), JSON.stringify([firmware]));
+  for (const [name, image] of files) await writeFile(new URL(name, assets), image);
+  await writeFile(new URL('manifest.json', assets), JSON.stringify(entries));
 }

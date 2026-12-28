@@ -6,22 +6,22 @@ Module. The firmware estimates current from LED output. It cannot measure
 USB current. Both unlimited builds can overload the board or cause a
 disconnect. Use a physical meter for current measurements.
 
-All four builds support lighting protocol 3 with 43 VIA underglow options
+All four profiles support lighting protocol 3 with 43 VIA underglow options
 including Off, 45 front options and 6 independent badge options. Existing
 saved underglow effects remain readable until changed.
 
-  normal.uf2                 Debug 940 mA, profile 19
+  normal-COLOUR.uf2                 Debug 940 mA, profile 19
     Optional Debug build. Estimated whole-board limit of 940 mA. New boards
-    start with cycling rainbow lighting.
+    start with the blue shade for their edition.
 
-  usb-500ma.uf2              Default 500 mA USB, profile 18
+  usb-500ma-COLOUR.uf2              Default 500 mA USB, profile 18
     Estimated whole-board limit of 485 mA. The fitted baseline is 75 mA
     and the LED allowance is 410 mA. The 15 mA headroom is smaller than
     some observed errors. Actual current can exceed 500 mA. The limit
     still needs meter verification. Profile 15 identifies the previous
     450 mA release.
 
-  current-unlimited.uf2      Normal with current limiting disabled, profile 20
+  current-unlimited-COLOUR.uf2      Normal with current limiting disabled, profile 20
     Retains ordinary saves and startup. Saved high output can return.
 
   manual.uf2                 Unlimited measurement, profile 0x8006
@@ -41,6 +41,11 @@ sequence has finished and the keyboard's uptime is advancing. Settings
 restoration waits for these checks. A stalled startup times out after five
 seconds. The measurement build stays dark. This quick check cannot rule out
 a later restart.
+
+Choose white, blue or black for COLOUR in filenames. When a Module reports
+its colour, the browser selects the matching file and both updaters verify
+the colour before restoring settings. For older boards or a board already
+in bootloader mode, confirm the colour from the physical case.
 
 Browser:
 Use desktop Chrome/Edge with WebHID and WebUSB on HTTPS or localhost. Choose a
@@ -67,7 +72,7 @@ Both Python files must stay together. 'hid' is the ctypes package, NOT 'hidapi'.
 Freshly identify the physical USB location and expected RP2 bootloader serial.
 Do NOT copy someone else's location/serial from old logs. The updater requires
 these explicitly and validates them again before any write:
-  .venv/bin/python flash_module.py usb-500ma.uf2 --usb-location 0xYOUR_LOCATION \
+  .venv/bin/python flash_module.py usb-500ma-COLOUR.uf2 --usb-location 0xYOUR_LOCATION \
     --bootloader-serial YOUR_VERIFIED_SERIAL --boot-drive /Volumes/RPI-RP2 \
     --recovery-dir ./recovery --start-mode application --check
 Remove --check only when ready to flash. See --help for already-bootloader mode;
@@ -89,21 +94,18 @@ Never publish private backups: macros may contain personal text.
 On a copy failure STOP: don't loop/retry writes blindly. Keep the recovery copy.
 
 The manifest lists SHA-256 digests. See LICENSE and the corresponding
-source for the updater and three regular builds at commit 0740b56a6fa974363c6279e3545d184b09515db3.
+source for the updater and three regular builds at commit aac5c20a54904899204e4e40f0a1cd111e23e244.
 For the unchanged raw measurement image use 290806e6237faf822cb1c894348c69d0c159b085.
 
   git clone --recursive https://github.com/ToffeeStudio/qmk_firmware.git
   cd qmk_firmware
 Check out the corresponding commit above, then initialise its exact submodules:
-  git checkout 0740b56a6fa974363c6279e3545d184b09515db3
+  git checkout aac5c20a54904899204e4e40f0a1cd111e23e244
   git submodule update --init --recursive
 Install QMK's build dependencies as described in docs/getting_started_build_tools.md.
 These commands build only; they do not flash or change a connected board:
-  normal: make toffee_studio/module:via -j1 MODULE_DEBUG_940MA=yes
-  manual: make toffee_studio/module:via -j1 MODULE_EXTENSIVE_TEST=yes MODULE_POWER_CALIBRATION=yes MODULE_MANUAL_MEASUREMENT=yes MODULE_TEST_BUILD_ID=0x26122801
-  current-unlimited: make toffee_studio/module:via -j1 MODULE_CURRENT_UNLIMITED=yes
-  usb-500ma: make toffee_studio/module:via -j1 MODULE_USB_500MA=yes
-Output: toffee_studio_module_via.uf2. Read the Module rules.mk and board README
+  python3 keyboards/toffee_studio/module/tools/build_editions.py --edition all --profile all --output .build/images
+Read the Module rules.mk and board README
 for build contracts and experimental-mode limitations. Source and library
 licenses are retained in the source repository; do not redistribute binaries
 without retaining access to their corresponding source and these instructions.

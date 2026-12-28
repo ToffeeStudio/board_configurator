@@ -26,16 +26,18 @@ test('portable flasher ships only the 485 mA firmware and flashes a simulated bl
     const resources = await page.evaluate(async () => {
       const base = '/firmware-downloads/';
       const entries = await (await fetch(base + 'manifest.json')).json();
-      const bytes = await (await fetch(base + entries[0].file)).arrayBuffer();
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
-        byte => byte.toString(16).padStart(2, '0')).join('');
-      const unavailable = await Promise.all(['/', base + 'normal.uf2', base + 'manual.uf2',
-        base + 'current-unlimited.uf2'].map(async url => (await fetch(url)).status));
-      return {ids: entries.map(e => e.id), hash, unavailable};
+      const verified = await Promise.all(entries.map(async entry => {
+        const bytes = await (await fetch(base + entry.file)).arrayBuffer();
+        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+          byte => byte.toString(16).padStart(2, '0')).join('');
+        return hash === entry.sha256 && entry.id === 'usb-500ma';
+      }));
+      const unavailable = await Promise.all(['/', base + 'normal-blue.uf2', base + 'manual.uf2',
+        base + 'current-unlimited-white.uf2'].map(async url => (await fetch(url)).status));
+      return {editions: entries.map(e => e.edition), verified, unavailable};
     });
     expect(resources).toEqual({
-      ids: ['usb-500ma'],
-      hash: 'e652b127051561d66c6fc3c52dcd4f70f037f7d4fdfd6ee1a10eab93fa217bc9',
+      editions: ['white', 'blue', 'black'], verified: [true, true, true],
       unavailable: [404, 404, 404, 404],
     });
     await app.evaluate(({ipcMain, dialog}) => {
@@ -50,11 +52,12 @@ test('portable flasher ships only the 485 mA firmware and flashes a simulated bl
     await page.goto(installer + '?new=1');
     const flash = page.getByRole('button', {name: 'Flash firmware', exact: true});
     await expect(flash).toBeDisabled();
+    await page.getByLabel('Keyboard colour').selectOption('white');
     await page.getByRole('checkbox', {name: 'Only one new Module is connected, in BOOTSEL.'}).check();
     await flash.click();
     await expect(page.getByRole('status').filter({hasText: 'Board programmed. Firmware readback and startup verified.'}))
       .toBeVisible({timeout: 40_000});
-    await expect(page.getByText('With factory lighting settings, the PCB continuously cycles through a rainbow LED animation.',
+    await expect(page.getByText('Factory lighting uses the blue shade for the selected case colour.',
       {exact: true})).toBeVisible();
     expect(await page.evaluate(() => window.readInstallerFixture())).toMatchObject({erases: 1, settingsWrites: 0});
     await page.getByRole('link', {name: 'Flash another board'}).click();

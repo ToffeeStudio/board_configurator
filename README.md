@@ -38,3 +38,30 @@ locally, run `bun run vite build`.
 
 Use the [firmware updater](https://board-configurator.onrender.com/toffee-firmware/)
 for a normal update or to recover an interrupted one.
+
+## Module editions
+
+On connection, the configurator reads the case ID and shows the corresponding
+stone. White uses Natural Crystal, blue uses Grey Cat’s Eye and black uses
+Black Glass. The ID describes the case, so aftermarket or customised stone
+swaps are invisible to the app.
+
+The updater matches each power profile to the connected edition. A board
+already in BOOTSEL, an earlier build without an ID or a return from the
+edition-neutral Unlimited measurement test requires a colour selection.
+Recovery from a saved update keeps that update's original file.
+
+From this repository, with the firmware repository alongside it, prepare
+a fresh release locally. Use new scratch paths for each run.
+
+```sh
+work=$(mktemp -d)
+python3 ../firmware/keyboards/toffee_studio/module/tools/build_editions.py \
+  --edition all --profile all --output "$work/images"
+bun scripts/package-firmware.ts "$work/images" firmware-downloads/manual.uf2 \
+  ../firmware "$work/release"
+```
+
+The public bundle contains the three USB images. The Debug bundle adds
+the 940 mA and current-unlimited profiles for each edition plus the one
+original measurement image. The packaging step checks its pinned SHA-256.

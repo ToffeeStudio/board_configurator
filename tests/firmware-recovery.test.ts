@@ -15,7 +15,7 @@ mock.module('idb-keyval', () => ({
 const {saveRecovery, readRecoveries, recoveryHash} = await import('../src/features/firmware-installer/firmware-recovery');
 import type {FirmwareRecovery} from '../src/features/firmware-installer/firmware-recovery';
 const choice = JSON.parse(readFileSync('firmware-downloads/manifest.json', 'utf8'))[0];
-const targetImage = new Uint8Array(readFileSync('firmware-downloads/normal.uf2'));
+const targetImage = new Uint8Array(readFileSync('firmware-downloads/normal-white.uf2'));
 const fresh = (): FirmwareRecovery => ({version: 2, id: 'test', createdAt: '2026-10-21T00:00:00Z', choice,
   settings: {layers: 1, keymap: '07'.repeat(144), macros: '05'.repeat(56), layout: '01020304'},
   targetImage, originalSectors: null, originalSha256: null, flashBase: 0x10000000,

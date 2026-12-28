@@ -1,14 +1,23 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {EDITIONS} from '../src/utils/toffee_studio/edition';
 import type {Plugin} from 'vite';
 const files = new Map<string, string>();
 for (const file of ['manifest.json', 'module-firmware-and-updater.zip', 'README.txt']) {
   files.set(file, 'standard/' + file);
   files.set('debug/' + file, file);
 }
-const retiredPaths = ['normal.uf2', 'manual.uf2', 'current-unlimited.uf2'];
-for (const file of retiredPaths) files.set('debug/' + file, file);
-for (const file of ['usb-500ma.uf2', 'toffee-windows-setup-v1.exe', 'flash_module.py', 'led_discovery.py', 'requirements.txt', 'LICENSE'])
+const retiredPaths = ['normal.uf2', 'manual.uf2', 'current-unlimited.uf2', 'usb-500ma.uf2',
+  'debug/normal.uf2', 'debug/current-unlimited.uf2'];
+files.set('debug/manual.uf2', 'manual.uf2');
+for (const edition of EDITIONS) {
+  files.set('usb-500ma-' + edition + '.uf2', 'usb-500ma-' + edition + '.uf2');
+  for (const id of ['normal', 'current-unlimited']) {
+    const name = id + '-' + edition + '.uf2';
+    files.set('debug/' + name, name);
+  }
+}
+for (const file of [ 'toffee-windows-setup-v1.exe', 'flash_module.py', 'led_discovery.py', 'requirements.txt', 'LICENSE'])
   files.set(file, file);
 // Not public/: only the listed release files are served, never the rest of firmware-downloads/.
 export function debugFirmwareAssets(): Plugin {

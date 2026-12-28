@@ -1,3 +1,4 @@
+import {moduleEdition, type Edition} from './edition';
 import {ToffeeCDC} from './cdc';
 import lightingMap from './lighting-map.json';
 import {FRONT_EFFECTS, BADGE_EFFECTS, QMK_UNDERGLOW, REAR_COUNT, REAR_EFFECTS} from './lighting-effects';
@@ -235,7 +236,7 @@ export class ToffeeFileSystemAPI {
 export type LightingState = {effect: number; speed: number; brightness: number; hue: number; saturation: number};
 export type BadgeState = {enabled: boolean; brightness: number; hue: number; saturation: number};
 export type BadgeAnimationState = BadgeState & {effect: number; speed: number};
-export type LightingCapabilities = {version: number; frontEffects: number; badgeEffects: number; qmkUnderglow: boolean; limits?: {front: number; badge: number; rear: number}};
+export type LightingCapabilities = {edition?: Edition; version: number; frontEffects: number; badgeEffects: number; qmkUnderglow: boolean; limits?: {front: number; badge: number; rear: number}};
 export type PowerStatus = {
   frontMax?: number; badgeMax?: number;
   frontBadgeMax: number | null; // v2 firmware output rescaling; v1 does not report it.
@@ -360,7 +361,8 @@ export class ToffeeLightingAPI {
     if (data[8] && (data[8] !== 30 || data[9] !== 36 || !data[10]))
       throw new Error('Unsupported lighting limits.');
     const limits = data[8] ? {front: data[8], badge: data[9], rear: data[10]} : undefined;
-    return {...(limits && {limits}), version: data[0], frontEffects: data[5], badgeEffects: data[0] === 2 ? 2 : data[6],
+    const edition = moduleEdition(data[11]);
+    return {...(edition && {edition}), ...(limits && {limits}), version: data[0], frontEffects: data[5], badgeEffects: data[0] === 2 ? 2 : data[6],
       qmkUnderglow: data[7] === QMK_UNDERGLOW.length};
   }
   public async getFrontState(): Promise<LightingState> {

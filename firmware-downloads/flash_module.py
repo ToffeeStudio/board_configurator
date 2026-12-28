@@ -196,26 +196,42 @@ def wait_for_module(location):
     raise ValueError("Copy finished, but both Module keyboard and raw HID interfaces did not return.")
 
 
-def packaged_profile(firmware, digest):
+def packaged_image(firmware, digest):
     # Standalone development UF2s have no release catalogue.
     manifest = firmware.with_name("manifest.json")
     if not manifest.is_file():
         return None
     for choice in json.loads(manifest.read_text()):
-        if choice["file"] == firmware.name and choice["sha256"] != digest:
-            raise ValueError("Firmware image does not match its packaged hash.")
-        if choice["sha256"] == digest:
-            return choice["profile"]
-    return None
+        if choice["file"] == firmware.name:
+            if choice["sha256"] != digest:
+                raise ValueError("Firmware image does not match its packaged hash.")
+            return choice
+    raise ValueError("Firmware missing from release manifest.")
 
 
-def startup_status(device):
-    # Read-only Module power status, correlated by command and packet ID.
-    tag = bytes([0x88]) + os.urandom(4)
+def module_status(device, command, label):
+    tag = bytes([command]) + os.urandom(4)
     device.write(bytes([0, 9]) + tag + bytes(PACKET_SIZE - 6))
     reply = device.read(PACKET_SIZE, timeout=2000)
     if len(reply) != PACKET_SIZE or reply[0] != 0 or reply[26:] != bytes([0xA5]) + tag:
-        raise ValueError("Invalid Module power status reply.")
+        raise ValueError(f"Invalid Module {label} reply.")
+    return reply
+
+
+def check_edition(device, edition, *, allow_legacy):
+    if edition is None:
+        return
+    reply = module_status(device, 0x85, "lighting capabilities")
+    if reply[1] not in (2, 3) or reply[2:6] != bytes([66, 22, 16, 104]):
+        raise ValueError("Invalid Module lighting capabilities.")
+    if allow_legacy and reply[12] == 0:
+        return
+    if reply[12] != {"white": 1, "blue": 2, "black": 3}[edition]:
+        raise ValueError("Keyboard colour does not match the selected firmware edition.")
+
+
+def startup_status(device):
+    reply = module_status(device, 0x88, "power status")
     version, flags, profile = struct.unpack_from("<BBH", reply, 1)
     startup = struct.unpack_from("<H", reply, 21)[0]
     if version not in (1, 2, 3) or not flags & 1 or not profile or startup > 1000:
@@ -254,7 +270,9 @@ def flash_module(firmware, drive, serial, location, recovery_dir, start_mode, se
     if sys.platform != "darwin" or drive.parent != Path("/Volumes"):
         raise ValueError("Provide the macOS bootloader drive directly beneath /Volumes.")
     digest = validate_uf2(firmware)
-    expected_profile = packaged_profile(firmware, digest)
+    image = packaged_image(firmware, digest)
+    expected_profile = image["profile"] if image else None
+    edition = image.get("edition") if image else None
     print(f"Validated {firmware.name}; SHA256 {digest}", flush=True)
     if start_mode == "bootloader":
         if settings_backup is None:
@@ -272,6 +290,7 @@ def flash_module(firmware, drive, serial, location, recovery_dir, start_mode, se
             raise ValueError("Board is in bootloader mode; use explicit bootloader recovery mode.")
         device_info = find_target(location)
         with hid.Device(path=device_info["path"]) as device:
+            check_edition(device, edition, allow_legacy=True)
             saved = read_settings(device)
     if check:
         if start_mode == "bootloader":
@@ -321,6 +340,7 @@ def flash_module(firmware, drive, serial, location, recovery_dir, start_mode, se
         device_info = wait_for_module(location)
         with hid.Device(path=device_info["path"]) as device:
             verify_stability(device, expected_profile)
+            check_edition(device, edition, allow_legacy=False)
             report["stage"] = "restoring_settings"
             restore_settings(device, saved)
         report["stage"] = "usb_verified"
