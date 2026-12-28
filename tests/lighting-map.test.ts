@@ -4,7 +4,7 @@ import firmware from '../../firmware/keyboards/toffee_studio/module/lighting/scr
 
 test('frontend and firmware share the complete, disjoint screenless LED map', async () => {
   expect(frontend.version).toBe(firmware.version);
-  expect(frontend.front).toEqual(firmware.front.map(({index, label}) => ({index, label})));
+  expect(frontend.front).toEqual(firmware.front);
   expect(firmware.front.length).toBe(66);
   expect(firmware.badge.length).toBe(16);
   expect(firmware.rear.length).toBe(22);

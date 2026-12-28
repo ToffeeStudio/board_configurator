@@ -1,6 +1,6 @@
 // Halo Stage lighting controls: zone tabs for the page header, and one glass control bar with the
 // zone's effect chips, brightness and speed sliders and a hue/saturation picker.
-import {CSSProperties, useEffect} from 'react';
+import {CSSProperties, useEffect, useState} from 'react';
 import styled from 'styled-components';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKeyboardAPI} from 'src/store/devicesSlice';
@@ -10,8 +10,9 @@ import {
 } from 'src/store/toffeeLightingSlice';
 import {DEBUG_ENABLED} from 'src/config/debug';
 import type {KeyboardAPI} from 'src/utils/keyboard-api';
-import {BADGE_EFFECTS, FRONT_EFFECTS, REAR_EFFECTS, QMK_UNDERGLOW} from 'src/utils/toffee_studio/lighting-effects';
+import {BADGE_EFFECTS, REAR_EFFECTS, QMK_UNDERGLOW} from 'src/utils/toffee_studio/lighting-effects';
 import {themeColour} from 'src/utils/color-math';
+import {FrontEffectsTray} from './front-effects-tray';
 import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
 import {eyebrow, focusRing, glass, glowEdge, HALO} from './halo-style';
@@ -250,6 +251,7 @@ function Slider({label, name, value, colour, onChange}: {
 function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZone}) {
   const dispatch = useAppDispatch();
   const {capabilities, zones} = useAppSelector(getToffeeLighting);
+  const [draft, setDraft] = useState<number | null>(null);
   const state = zones![zone];
   const name = NAMES[zone];
   const colour = themeColour(useAppSelector(getSelectedTheme));
@@ -260,14 +262,16 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
   // until the user chooses a new one. Reading a board never rewrites it.
   const showSpeed = animated && !(qmk && mode === 0);
   const showColour = !(qmk && (mode === 0 || mode === 35));
-  const effects = zone === 'rear' ? REAR_EFFECTS
-    : zone === 'front' ? FRONT_EFFECTS.slice(0, capabilities!.frontEffects) : BADGE_EFFECTS;
+  const effects = zone === 'rear' ? REAR_EFFECTS : BADGE_EFFECTS;
   const update = (change: Parameters<typeof updateLightingZone>[2]) =>
     dispatch(updateLightingZone(keyboard, zone, change));
   return (
     <Bar aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
-      <Column $grow="2 1 340px">
-        {qmk ? (
+      <Column $grow={draft === null ? '2 1 340px' : '1 1 100%'}>
+        {zone === 'front' ? (
+          <FrontEffectsTray state={state} count={capabilities!.frontEffects} draft={draft}
+            setDraft={setDraft} apply={effect => update({effect})} />
+        ) : qmk ? (
           <>
             <Eyebrow as="label" htmlFor="rear-effect">Underglow effect</Eyebrow>
             <EffectSelect id="rear-effect" value={state.effect}
@@ -305,26 +309,30 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
           </label>
         )}
       </Column>
-      <Column $grow="1 1 220px">
-        <Slider label="Brightness" name={`${name} brightness`} value={state.brightness} colour={colour}
-          onChange={(brightness) => update({brightness})} />
-        {showSpeed && (
-          <Slider label="Speed" name={`${name} speed`} value={state.speed} colour={colour}
-            onChange={(speed) => update({speed})} />
-        )}
-      </Column>
-      {showColour && (
-        <Column $grow="0 1 auto">
-          <Eyebrow>Colour<output>{colourName(state.hue, state.saturation)}</output></Eyebrow>
-          <HueSatPicker label={`${name} colour`} hue={state.hue} saturation={state.saturation}
-            onChange={(hue, saturation) => update({hue, saturation})} />
-        </Column>
+      {draft === null && (
+        <>
+          <Column $grow="1 1 220px">
+            <Slider label="Brightness" name={`${name} brightness`} value={state.brightness} colour={colour}
+              onChange={(brightness) => update({brightness})} />
+            {showSpeed && (
+              <Slider label="Speed" name={`${name} speed`} value={state.speed} colour={colour}
+                onChange={(speed) => update({speed})} />
+            )}
+          </Column>
+          {showColour && (
+            <Column $grow="0 1 auto">
+              <Eyebrow>Colour<output>{colourName(state.hue, state.saturation)}</output></Eyebrow>
+              <HueSatPicker label={`${name} colour`} hue={state.hue} saturation={state.saturation}
+                onChange={(hue, saturation) => update({hue, saturation})} />
+            </Column>
+          )}
+          <Note>
+            Normal firmware saves changes after a one-second pause. Temporary test firmware does not save.
+            {zone === 'badge' && ' The badge is independent of front and rear lighting.'}
+            {capabilities!.version === 2 && ' Update firmware to unlock reactive front effects and badge animations.'}
+          </Note>
+        </>
       )}
-      <Note>
-        Normal firmware saves changes after a one-second pause. Temporary test firmware does not save.
-        {zone === 'badge' && ' The badge is independent of front and rear lighting.'}
-        {capabilities!.version === 2 && ' Update firmware to unlock reactive front effects and badge animations.'}
-      </Note>
     </Bar>
   );
 }
@@ -354,5 +362,5 @@ export function HaloLightingControls() {
     );
   }
   if (status !== 'ready') return <Bar><Message>Loading lighting…</Message></Bar>;
-  return <ZoneControls keyboard={keyboard} zone={tab} />;
+  return <ZoneControls key={tab} keyboard={keyboard} zone={tab} />;
 }

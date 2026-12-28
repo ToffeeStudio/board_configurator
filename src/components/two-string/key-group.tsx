@@ -1,4 +1,5 @@
-import {useMemo} from 'react';
+import {useContext, useMemo} from 'react';
+import {FrontCanvas} from '../toffee_studio/halo/front-canvas';
 import {getBasicKeyToByte} from 'src/store/definitionsSlice';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKey} from 'src/store/keymapSlice';
@@ -47,6 +48,7 @@ const getRGBArray = (keyColors: number[][]) => {
 };
 
 export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
+  const frontCanvas = useContext(FrontCanvas);
   const dispatch = useAppDispatch();
   const selectedKey = useAppSelector(getSelectedKey);
   const selectedTheme = useAppSelector(getSelectedTheme);
@@ -115,6 +117,16 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
       }
     >
       {elems}
+      {frontCanvas && !props.keyColors && (
+        <canvas
+          ref={frontCanvas[1]}
+          aria-label="Front lighting preview"
+          width={width * CSSVarObject.keyXPos}
+          height={height * CSSVarObject.keyYPos}
+          style={{position: 'absolute', top: 0, left: 0, pointerEvents: 'none',
+            zIndex: 3, mixBlendMode: 'screen'}}
+        />
+      )}
     </KeyGroupContainer>
   );
 };

@@ -3,7 +3,7 @@
 // Run: bun tests/emulated-board-browser.ts <dir with playwright-core> http://127.0.0.1:5173 <new report.json> <screenshot.png>
 // CHROME_PATH and HEADLESS=1 are optional overrides for machines without the Mac Chrome path.
 import assert from 'node:assert/strict';
-import {QMK_UNDERGLOW} from '../src/utils/toffee_studio/lighting-effects';
+import {FRONT_EFFECTS, QMK_UNDERGLOW} from '../src/utils/toffee_studio/lighting-effects';
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -109,6 +109,66 @@ try {
     assert.equal(await page.locator('[aria-label="Underglow colour"]').count(), Number(mode !== 0 && mode !== 35));
   }
   check('All 43 VIA entries in order, effect writes and stock speed/colour visibility');
+
+  const button = (name: string) => page.getByRole('button', {name, exact: true});
+  await button('Front Lighting').click();
+  const original = await emulatedState();
+  const board = page.locator('canvas[aria-label="Front lighting preview"]');
+  const cycle = page.locator('canvas[data-effect="4"]');
+  const solid = page.locator('canvas[data-effect="1"]');
+  const frame = (canvas: any) => canvas.evaluate((c: HTMLCanvasElement) =>
+    Array.from(c.getContext('2d')!.getImageData(0, Math.floor(c.height / 10), c.width, 1).data));
+  await button('Expand gallery').click();
+  await page.getByText('1–12 of 45', {exact: true}).waitFor();
+  await button('Cycle Left–Right').click();
+  const first = await Promise.all([frame(board), frame(cycle), frame(solid)]);
+  await page.waitForTimeout(350);
+  assert.notDeepEqual(await frame(board), first[0]);
+  assert.notDeepEqual(await frame(cycle), first[1]);
+  assert.deepEqual(await frame(solid), first[2]);
+  await button('Pause previews').click();
+  const frozen = await Promise.all([frame(board), frame(cycle)]);
+  await page.waitForTimeout(250);
+  assert.deepEqual(await Promise.all([frame(board), frame(cycle)]), frozen);
+  await button('Play previews').click();
+  await page.waitForTimeout(250);
+  assert.notDeepEqual(await frame(board), frozen[0]);
+  check('Full keyboard and visible cycle tile animate, Solid stays still, pause and resume work');
+
+  const ids: number[] = [];
+  for (;;) {
+    ids.push(...await page.locator('canvas[data-effect]').evaluateAll((elements: HTMLCanvasElement[]) =>
+      elements.map(c => Number(c.dataset.effect))));
+    if (await button('Next page').isDisabled()) break;
+    await button('Next page').click();
+  }
+  assert.deepEqual(ids.sort((a, b) => a - b), FRONT_EFFECTS.map(e => e.value));
+  await page.getByRole('combobox', {name: 'Effect family'}).selectOption('Reactive');
+  await button('Typing Heatmap').click();
+  await text('Sample keystrokes').waitFor();
+  await page.getByRole('searchbox').fill('no such effect');
+  assert.ok(await button('Use effect').isDisabled());
+  await button('Clear filters').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await button('Solid').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await emulatedState(), original);
+  check('The gallery pages through all 45 effects once, filters and cancels without changing the emulated board');
+
+  await button('Cycle Left–Right').click();
+  await button('Use effect').click();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('toffee-emulated-board')!).front[0] === 4);
+  assert.deepEqual(await emulatedState(), {...original, front: [4, ...original.front.slice(1)]});
+  await button('Underglow').click();
+  assert.equal(await board.count(), 0);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await button('Front Lighting').click();
+  await button('Play previews').waitFor();
+  const reduced = await frame(board);
+  await page.waitForTimeout(200);
+  assert.deepEqual(await frame(board), reduced);
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await button('Underglow').click();
+  check('Use effect changes only the front effect. Reduced motion starts paused. Leaving Front removes its preview');
 
   await page.locator('input[aria-label="Underglow brightness"]').evaluate((input: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '61');

@@ -26,7 +26,8 @@ import {reloadConnectedDevices} from './store/devicesThunks';
 import {ConnectEmulatedBoardButton} from './components/toffee_studio/emulated-board';
 import {HaloAmbient} from './components/toffee_studio/halo/halo-ambient';
 import {HaloHeader} from './components/toffee_studio/halo/halo-header';
-import {resetToffeeLighting} from './store/toffeeLightingSlice';
+import {getToffeeLighting, resetToffeeLighting} from './store/toffeeLightingSlice';
+import {FrontCanvas} from './components/toffee_studio/halo/front-canvas';
 import styled from 'styled-components';
 
 const GlobalStyle = createGlobalStyle`
@@ -150,7 +151,10 @@ export default () => {
     [],
   );
 
-  const CanvasRouter = renderMode === '2D' ? CanvasRouter2D : CanvasRouter3D;
+  const frontCanvas = useState<HTMLCanvasElement | null>(null);
+  const frontTab = useAppSelector(state => getToffeeLighting(state).tab === 'front');
+  const preview = location === '/toffee-lighting' && frontTab;
+  const CanvasRouter = renderMode === '2D' || preview ? CanvasRouter2D : CanvasRouter3D;
   const testContextState = useState({clearTestKeys: () => {}});
   return (
     <>
@@ -160,11 +164,13 @@ export default () => {
         <GlobalStyle />
         {hasHIDSupport && <UnconnectedGlobalMenu />}
         <MainContent>
-          <HaloHeader />
-          {!standaloneDebugRoute && (DEBUG_ENABLED || !debugRoute) && <CanvasRouter />}
-          <Home hasHIDSupport={hasHIDSupport}>
-            {!DEBUG_ENABLED && debugRoute ? <p style={{padding: 24}}>Debug mode is disabled.</p> : RouteComponents}
-          </Home>
+          <FrontCanvas.Provider value={preview ? frontCanvas : null}>
+            <HaloHeader />
+            {!standaloneDebugRoute && (DEBUG_ENABLED || !debugRoute) && <CanvasRouter />}
+            <Home hasHIDSupport={hasHIDSupport}>
+              {!DEBUG_ENABLED && debugRoute ? <p style={{padding: 24}}>Debug mode is disabled.</p> : RouteComponents}
+            </Home>
+          </FrontCanvas.Provider>
         </MainContent>
       </TestContext.Provider>
     </>

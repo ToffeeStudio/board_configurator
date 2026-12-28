@@ -1,6 +1,8 @@
 // Halo Stage page header: the page title and a line about it; on Lighting, the zone tabs.
 import styled from 'styled-components';
 import {useLocation} from 'wouter';
+import {useContext} from 'react';
+import {FrontCanvas} from './front-canvas';
 import PANES from 'src/utils/pane-config';
 import {LightingZoneTabs} from './halo-lighting';
 import {HALO} from './halo-style';
@@ -44,13 +46,14 @@ const Header = styled.header`
 
 export function HaloHeader() {
   const [location] = useLocation();
+  const subtitle = useContext(FrontCanvas) ? '66 front LEDs' : SUBTITLES[location];
   const pane = PANES.find((item) => item.path === location);
   if (!pane) return null;
   return (
     <Header>
       <div>
         <h1>{pane.title}</h1>
-        {SUBTITLES[location] && <p>{SUBTITLES[location]}</p>}
+        {subtitle && <p>{subtitle}</p>}
       </div>
       {location === LIGHTING_PATH && <LightingZoneTabs />}
     </Header>

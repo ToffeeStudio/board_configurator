@@ -207,9 +207,14 @@ const dragSlider = async (name: string, value: number) => {
   assert.ok(Math.abs(actual - value) <= 2, `Pointer drag ${name}: ${actual}, expected near ${value}`);
   return actual;
 };
-// Effects are chips in a named group ("Underglow effect", "Front effect", "Badge effect").
+// The front gallery previews locally until the choice is confirmed.
 const selectOption = async (name: string, label: string) => {
+  if (name === 'Front effect') {
+    await page.getByRole('button', {name: 'Expand gallery'}).click();
+    await page.getByRole('searchbox', {name: 'Search front effects'}).fill(label);
+  }
   await page.getByRole('group', {name, exact: true}).getByRole('button', {name: label, exact: true}).click();
+  if (name === 'Front effect') await page.getByRole('button', {name: 'Use effect'}).click();
 };
 // The Per-Key LED key is still a searchable select.
 const selectKey = async (label: string) => {

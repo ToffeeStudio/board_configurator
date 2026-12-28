@@ -22,9 +22,15 @@ const check = (message:string)=>{checks.push(message);console.info('EFFECTS UI P
 const TABS: Record<string,string> = {Underglow:'Underglow',Front:'Front Lighting',Badge:'Badge'};
 const tab = (group:string)=>page.getByRole('navigation',{name:'Lighting zones'}).getByRole('button',{name:TABS[group],exact:true}).click();
 const effects = (group:string)=>page.getByRole('group',{name:group+' effect'});
+const button = (name:string)=>page.getByRole('button',{name,exact:true});
 const choose = async (group:string,label:string)=>{
   await tab(group);
+  if (group === 'Front') {
+    await button('Expand gallery').click();
+    await page.getByRole('searchbox',{name:'Search front effects'}).fill(label);
+  }
   await effects(group).getByRole('button',{name:label,exact:true}).click();
+  if (group === 'Front') await button('Use effect').click();
 };
 try {
   await page.route('https://**/*',(route:any)=>route.abort());
@@ -41,10 +47,29 @@ try {
     await page.waitForFunction(value=>(window as any).groupFixture.rear[0]===value,option.value);
   }
   check('All10 underglow effects send their IDs');
+  await tab('Front');
+  const saved = await snapshot();
+  await button('Expand gallery').click();
+  await button('Cycle Left–Right').click();
+  await button('Next page').click();
+  await page.getByRole('combobox',{name:'Effect family'}).selectOption('Reactive');
+  await button('Typing Heatmap').click();
+  await button('Cancel').click();
+  await button('Preview next effect').click();
+  await page.keyboard.press('Escape');
+  await button('Expand gallery').click();
+  await button('Breathing').click();
+  await tab('Badge');
+  await tab('Front');
+  assert.equal(await button('Solid').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await snapshot(),saved);
+  check('Browsing, cancelling, Escape and zone changes send no HID packets and discard the draft');
   for (const option of FRONT_EFFECTS) {
     await choose('Front',option.label);
     await page.waitForFunction(value=>(window as any).groupFixture.front[0]===value,option.value);
   }
+  assert.deepEqual((await snapshot()).packets.slice(saved.packets.length),FRONT_EFFECTS.map(()=>0x81));
+  assert.deepEqual((await snapshot()).front.slice(1),saved.front.slice(1));
   check('All45 front options send their correct stable IDs, including reactive/heatmap');
   for (const option of BADGE_EFFECTS) {
     await choose('Badge',option.label);
@@ -96,14 +121,18 @@ try {
   await page.evaluate(()=>{const d=(window as any).groupFixture;d.version=2;d.front[0]=1;d.badge=[1,18,40,255,1,100];d.packets=[];});
   await page.getByRole('button',{name:'Reload menus'}).click();
   await effects('Front').waitFor();
+  await button('Expand gallery').click();
+  await page.getByText('1–9 of 9', {exact: true}).waitFor();
   assert.equal(await effects('Front').getByRole('button').count(),9);
+  assert.equal(await button('Next page').isDisabled(),true);
+  assert.equal(await button('Typing Heatmap').count(),0);
   await tab('Badge');
   await page.getByRole('checkbox',{name:'Badge lighting enabled'}).waitFor();
   assert.equal(await effects('Badge').count(),0);
   await page.getByRole('checkbox',{name:'Badge lighting enabled'}).uncheck();
   await page.waitForFunction(()=>(window as any).groupFixture.badge[0]===0);
   assert.ok((await snapshot()).packets.every(n=>![0x8d,0x8e].includes(n)));
-  check('Old firmware exposes only its supported9 front options and solid badge controls');
+  check('Old firmware exposes only its supported 9 front options and solid badge controls');
   assert.deepEqual(errors,[]);
 } finally {
   await report.writeFile(JSON.stringify({checks,errors,hardware:'simulated only'},null,2)); await report.close();

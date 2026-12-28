@@ -1,0 +1,94 @@
+import {RefObject, useContext, useLayoutEffect, useMemo, useRef} from 'react';
+import {getSelectedKeyDefinitions} from 'src/store/definitionsSlice';
+import {useAppSelector} from 'src/store/hooks';
+import {CSSVarObject} from 'src/utils/keyboard-rendering';
+import {frontFrame, sampleHits, staticFront} from 'src/utils/toffee_studio/front-preview';
+import type {LightingState} from 'src/utils/toffee_studio/hid';
+import map from 'src/utils/toffee_studio/lighting-map.json';
+import {FrontCanvas} from './front-canvas';
+
+const {keyXPos, keyYPos, keyXSpacing, keyYSpacing} = CSSVarObject;
+const ledAt = new Map(map.front.flatMap(({matrix}, led) =>
+  matrix.map(([row, col]) => [row * 8 + col, led] as const)));
+
+type KeyShape = {led: number; face: Path2D; tile: Path2D};
+
+function paint(ctx: CanvasRenderingContext2D, shapes: KeyShape[], colours: string[], large: boolean) {
+  const {width, height} = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+  ctx.lineWidth = 2.5;
+  for (const {led, face, tile} of shapes) {
+    const colour = colours[led];
+    if (large) {
+      if (colour === '#000000') continue;
+      ctx.strokeStyle = ctx.fillStyle = colour;
+      ctx.globalAlpha = 0.24;
+      ctx.fill(face);
+      ctx.globalAlpha = 1;
+      ctx.stroke(face);
+    } else {
+      ctx.fillStyle = colour === '#000000' ? '#312942' : colour;
+      ctx.fill(tile);
+    }
+  }
+  if (large) {
+    // Soften the rims in a single pass without blurring the key legends.
+    ctx.filter = 'blur(5px)';
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.filter = 'none';
+  }
+}
+
+export function useFrontPreview(tray: RefObject<HTMLDivElement>, state: LightingState, paused: boolean) {
+  const board = useContext(FrontCanvas)?.[0];
+  const keys = useAppSelector(getSelectedKeyDefinitions);
+  const clock = useRef(1080);
+  const shapes = useMemo(() => keys.filter(k => !k.d).map(({x, y, w, h, row, col}) => {
+    const led = ledAt.get(row * 8 + col);
+    if (led === undefined) throw new Error(`Missing front LED at ${row},${col}`);
+    const face = new Path2D();
+    face.roundRect(x * keyXPos + 2, y * keyYPos + 2, w * keyXPos - keyXSpacing - 4,
+      h * keyYPos - keyYSpacing - 4, 4);
+    const tile = new Path2D();
+    tile.roundRect(x * 20 + 1.5, y * 20 + 1.5, w * 20 - 3, h * 20 - 3, 2);
+    return {led, face, tile};
+  }), [keys]);
+
+  // Recollect only the mounted page on a UI change. One shared clock drives the
+  // full keyboard and its thumbnails without dispatching or re-rendering React.
+  useLayoutEffect(() => {
+    const tiles = Array.from(tray.current!.querySelectorAll<HTMLCanvasElement>('canvas[data-effect]'));
+    const targets = tiles.map(tile => ({
+      ctx: tile.getContext('2d')!, effect: Number(tile.dataset.effect), large: false,
+    }));
+    const main = board?.getContext('2d');
+    if (main) targets.push({ctx: main, effect: state.effect, large: true});
+    // Keep examples legible even on a board set to white or zero brightness.
+    // Only the full keyboard shows the user's actual brightness and saturation.
+    const sample = {...state, brightness: 255, saturation: state.saturation === 0 ? 230 : state.saturation};
+    const moving = targets.filter(target => !staticFront(target.effect));
+    let request = 0;
+    let last = performance.now();
+    function draw(views: typeof targets) {
+      const hits = sampleHits(clock.current);
+      for (const {ctx, effect, large} of views) {
+        const colours = frontFrame(large ? state : {...sample, effect}, clock.current, hits);
+        paint(ctx, shapes, colours, large);
+      }
+    }
+    function animate(now: number) {
+      if (now - last >= 1000 / 30 - 1) {
+        clock.current += Math.min(100, now - last);
+        last = now;
+        draw(moving);
+      }
+      request = requestAnimationFrame(animate);
+    }
+    draw(targets);
+    if (!paused && moving.length) request = requestAnimationFrame(animate);
+    return () => {
+      cancelAnimationFrame(request);
+      if (main) main.clearRect(0, 0, main.canvas.width, main.canvas.height);
+    };
+  });
+}

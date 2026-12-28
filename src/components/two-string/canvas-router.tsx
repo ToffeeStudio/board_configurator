@@ -26,6 +26,7 @@ import {
 import styled, { keyframes } from 'styled-components';
 import {useLocation} from 'wouter';
 import {ConfigureKeyboard} from '../n-links/keyboard/configure';
+import {FrontCanvas} from '../toffee_studio/halo/front-canvas';
 import {Design} from '../n-links/keyboard/design';
 import {Test} from '../n-links/keyboard/test';
 import {LayerControl} from '../panes/configure-panes/layer-control';
@@ -130,6 +131,7 @@ export const CanvasRouter = () => {
   const [path] = useLocation();
   const body = useRef(document.body);
   const containerRef = useRef<HTMLDivElement>(null);
+  const frontPreview = React.useContext(FrontCanvas) !== null;
   const loadProgress = useAppSelector(getLoadProgress);
   const dispatch = useAppDispatch();
   
@@ -235,9 +237,11 @@ export const CanvasRouter = () => {
     <>
       <div
         style={{
-          height: 430,
+          height: frontPreview ? 'auto' : 430,
+          flex: frontPreview ? '1 1 0' : undefined,
+          minHeight: frontPreview ? 145 : undefined,
           width: '100%',
-          top: path === '/test' ? 0 : 50,
+          top: path === '/test' || frontPreview ? 0 : 50,
           transform: hideCanvasScene
             ? !hideTerrainBG
               ? 'translateY(-500px)'
