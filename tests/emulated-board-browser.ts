@@ -39,7 +39,7 @@ page.setDefaultTimeout(20000);
 page.on('pageerror', (error: Error) => errors.push(error.message));
 const check = (message: string) => {checks.push(message); console.info('EMULATED BOARD PASS:', message);};
 const text = (value: string) => page.getByText(value, {exact: true});
-const DEBUG_NAV = ['Key Tester', 'Lighting Debug'];
+const DEBUG_NAV = ['Key Tester', 'Developer', 'Lighting Debug', 'Per-Key LED'];
 const nav = (name: string) => text(name).first(); // the sidebar comes first in the page
 const navCount = async () => (await Promise.all(DEBUG_NAV.map(name => text(name).count()))).reduce((a, b) => a + b, 0);
 const physicalCalls = () => page.evaluate(() => ({...(window as any).physicalHidCalls}));
@@ -84,9 +84,21 @@ try {
 
   await nav('Lighting').click();
   await page.waitForURL(url => url.pathname === '/toffee-lighting' && url.searchParams.get('debug') === '1');
-  for (const tab of ['Underglow', 'Front Lighting', 'Per-Key LED', 'Badge']) await text(tab).waitFor();
+  assert.equal(await nav('Key Tester').isVisible(), true);
+  assert.equal(await nav('Lighting Debug').isVisible(), false);
+  assert.equal(await nav('Per-Key LED').isVisible(), false);
+  for (const tab of ['Underglow', 'Front Lighting', 'Badge']) await text(tab).waitFor();
   await page.getByRole('button', {name: 'Debug: current budget'}).waitFor();
   await brightness(180);
+  const firstKey = page.locator('canvas:not([aria-label])').first();
+  const beforeBudget = await firstKey.boundingBox();
+  const previousState = await emulatedState();
+  await page.getByRole('button', {name: 'Debug: current budget'}).click();
+  await page.getByTestId('power-budget-status').waitFor();
+  assert.deepEqual(await firstKey.boundingBox(), beforeBudget);
+  assert.deepEqual(await emulatedState(), previousState);
+  await page.getByRole('button', {name: 'Hide Debug'}).click();
+  check('Current budget is one click away and leaves keyboard position and lighting unchanged');
   await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 66);
   // Keep the darker ambient blue independent of the emulated LED values.
   const ambient = await page.evaluate(() =>
@@ -101,7 +113,7 @@ try {
   assert.equal(faces.filter((face) => face.includes('rgb(28, 36, 42)')).length, faces.length - 2);
   assert.equal(await page.evaluate(() =>
     getComputedStyle(document.querySelector('canvas')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
-  check('Lighting page shows the board (66 Dolch keys, ice blue Esc and Enter, theme glow) and reads the emulated underglow; the background stays ice blue; Per-Key LED and the power panel show in Debug; URL keeps ?debug=1');
+  check('Lighting page shows the board (66 Dolch keys, ice blue Esc and Enter, theme glow) and reads the emulated underglow; the background stays ice blue; developer tools are collapsed and the power button remains visible; URL keeps ?debug=1');
 
   const effect = page.getByRole('combobox', {name: 'Underglow effect'});
   assert.deepEqual(await effect.locator('option').allTextContents(), QMK_UNDERGLOW.map(e => e.label));
@@ -212,6 +224,12 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('debug'), '1');
   check('A lighting change reaches the emulated board, and a reload reconnects it with the change kept');
 
+  await nav('Developer').click();
+  await nav('Per-Key LED').click();
+  await page.getByRole('slider', {name: 'Key brightness'}).waitFor();
+  await nav('Lighting').click();
+  await button('Expand gallery').waitFor();
+  await nav('Developer').click();
   await nav('Lighting Debug').click();
   await text('Lighting measurements need a real Module. Disconnect the emulated board first.').waitFor();
   check('Lighting Debug measurements refuse the emulated board');

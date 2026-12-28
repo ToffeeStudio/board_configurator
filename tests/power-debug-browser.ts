@@ -9,7 +9,7 @@ if (!dependencies || !baseUrl || !reportPath || !screenshotPath)
 assert.equal(new URL(baseUrl).hostname, '127.0.0.1');
 const report = await open(reportPath, 'wx');
 const {chromium} = createRequire(path.join(dependencies, 'package.json'))('playwright-core');
-const browser = await chromium.launch({headless: false, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const browser = await chromium.launch({headless: process.env.HEADLESS === '1', executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
 const page = await browser.newPage({viewport: {width: 1280, height: 850}});
 page.setDefaultTimeout(12000);
 const checks: string[] = [], errors: string[] = [];

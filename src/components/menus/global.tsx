@@ -1,18 +1,19 @@
-import React, {useMemo} from 'react';
 import styled from 'styled-components';
 import {useLocation} from 'wouter';
 import PANES from '../../utils/pane-config';
-import {useAppSelector} from 'src/store/hooks';
-import {getShowDesignTab} from 'src/store/settingsSlice';
+import {useAppDispatch, useAppSelector} from 'src/store/hooks';
+import {getToffeeLighting, selectLightingTab} from 'src/store/toffeeLightingSlice';
+import {faChevronDown, faSliders} from '@fortawesome/free-solid-svg-icons';
+import {PowerDebug} from '../toffee_studio/power-debug';
+import {getSelectedKeyboardAPI} from 'src/store/devicesSlice';
 import {getSelectedDefinition} from 'src/store/definitionsSlice';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {ErrorLink, ErrorsPaneConfig} from '../panes/errors';
-import {DEBUG_ENABLED, FIRMWARE_PATH} from '../../config/debug';
+import {DEBUG_ENABLED, FIRMWARE_PATH, MEASUREMENT_PATH} from '../../config/debug';
 import {EmulatedBoardStatus, useEmulatedBoardConnected} from '../toffee_studio/emulated-board';
-import {focusRing, glass, glowEdge, HALO} from '../toffee_studio/halo/halo-style';
+import {focusRing, glass, glowEdge, HALO, menuLift} from '../toffee_studio/halo/halo-style';
 
-const {DEBUG_PROD, MODE, DEV} = import.meta.env;
-const showDebugPane = MODE === 'development' || DEBUG_PROD === 'true' || DEV;
+const LIGHTING_PATH = '/toffee-lighting';
 
 // Halo Stage sidebar: a glass panel with the brand, the real navigation list and the board status.
 const Sidebar = styled.aside`
@@ -31,6 +32,27 @@ const Sidebar = styled.aside`
   /* Above the board's case overlay, which extends sideways past the main area. */
   position: relative;
   z-index: 20;
+
+  /* Keep the budget visible over the preview without resizing the keyboard or controls. */
+  > section[aria-label="Lighting power debug"] > div {
+    ${menuLift}
+    position: absolute;
+    top: 70px;
+    left: calc(100% + 20px);
+    width: min(446px, calc(100vw - 324px));
+    box-sizing: border-box;
+    max-height: calc(100% - 70px);
+    overflow: auto;
+    background: #0c131f;
+    border: 1px solid ${HALO.line};
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 60px #0008;
+    font-size: 13px;
+    line-height: 1.5;
+    p { font-size: inherit; }
+    progress { accent-color: ${HALO.edge}; }
+  }
 `;
 
 const Brand = styled.div`
@@ -93,7 +115,7 @@ const Status = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 10px 4px;
+  padding: 12px 2px 4px;
   font-size: 13px;
   color: ${HALO.muted};
 `;
@@ -118,38 +140,77 @@ function BoardStatus() {
   );
 }
 
-export const UnconnectedGlobalMenu = () => {
-  const showDesignTab = useAppSelector(getShowDesignTab);
-  const [location, navigate] = useLocation();
+const Developer = styled.details`
+  border-top: 1px solid ${HALO.line};
+  padding-top: 6px;
+  summary {
+    ${focusRing}
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    color: ${HALO.muted};
+    font-size: 13px;
+    font-weight: 600;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover, &[open] summary { color: ${HALO.accent}; }
+  &[open] summary svg { transform: rotate(180deg); }
+  button {
+    ${menuLift}
+    font-size: 13px;
+    min-height: 38px;
+    margin-top: 4px;
+  }
+`;
 
-  const Panes = useMemo(() => {
-    return PANES.filter((pane) => pane.key !== ErrorsPaneConfig.key).map(
-      (pane) => {
-        if (pane.key === 'design' && !showDesignTab) return null;
-        if (pane.key === 'debug' && !showDebugPane) return null;
-        return (
-          <NavItem
-            key={pane.key}
-            type="button"
-            $on={pane.path === location}
-            aria-current={pane.path === location ? 'page' : undefined}
-            onClick={() => pane.path === FIRMWARE_PATH ? window.location.assign(pane.path + '/') : navigate(pane.path)}
-          >
-            <FontAwesomeIcon icon={pane.icon} />
-            {pane.title}
-          </NavItem>
-        );
-      },
+export const UnconnectedGlobalMenu = () => {
+  const [location, navigate] = useLocation();
+  const dispatch = useAppDispatch();
+  const keyboard = useAppSelector(getSelectedKeyboardAPI);
+  const perKey = useAppSelector(state => getToffeeLighting(state).tab === 'per-key');
+  const editingKey = location === LIGHTING_PATH && perKey;
+
+  function pageButton(pane: typeof PANES[number]) {
+    const active = pane.path === location && !editingKey;
+    return (
+      <NavItem key={pane.key} type="button" $on={active} aria-current={active ? 'page' : undefined}
+        onClick={() => {
+          if (pane.path === FIRMWARE_PATH) return window.location.assign(pane.path + '/');
+          if (pane.path === LIGHTING_PATH && perKey) dispatch(selectLightingTab('front'));
+          navigate(pane.path);
+        }}>
+        <FontAwesomeIcon icon={pane.icon} />
+        {pane.title}
+      </NavItem>
     );
-  }, [location, navigate, showDesignTab]);
+  }
 
   return (
     <Sidebar>
       <Brand>Toffee Studio</Brand>
       <NavList aria-label="Pages">
         <ErrorLink />
-        {Panes}
+        {PANES.filter(pane => pane.key !== ErrorsPaneConfig.key && pane.path !== MEASUREMENT_PATH).map(pageButton)}
+        {DEBUG_ENABLED && (
+          <Developer open={location === MEASUREMENT_PATH || editingKey}>
+            <summary>Developer<FontAwesomeIcon icon={faChevronDown} /></summary>
+            {PANES.filter(pane => pane.path === MEASUREMENT_PATH).map(pageButton)}
+            <NavItem type="button" $on={editingKey} aria-current={editingKey ? 'page' : undefined}
+              onClick={() => {
+                dispatch(selectLightingTab('per-key'));
+                if (location !== LIGHTING_PATH) navigate(LIGHTING_PATH);
+              }}>
+              <FontAwesomeIcon icon={faSliders} />
+              Per-Key LED
+            </NavItem>
+          </Developer>
+        )}
       </NavList>
+      {DEBUG_ENABLED && location === LIGHTING_PATH && (
+        <PowerDebug device={keyboard ? keyboard.getHID()._hidDevice!._device : null} />
+      )}
       <BoardStatus />
     </Sidebar>
   );

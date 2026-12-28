@@ -140,7 +140,12 @@ const setSlider = async (name: string, value: number) => {
   await page.waitForFunction(({name, value}: {name: string; value: number}) =>
     (document.querySelector(`input[aria-label="${name}"]`) as HTMLInputElement)?.value === String(value), {name, value});
 };
-const tab = async (name: string) => page.getByText(name, {exact: true}).click();
+const tab = async (name: string) => {
+  if (name === 'Per-Key LED' && !await page.getByRole('button', {name, exact: true}).isVisible()) {
+    await page.getByText('Developer', {exact: true}).click();
+  }
+  await page.getByRole('button', {name, exact: true}).click();
+};
 const quiet = async () => {
   // On reconnect the app can reuse loaded layers while refreshing macros.
   // Finish native-to-page deliveries before destroying that page on reload.

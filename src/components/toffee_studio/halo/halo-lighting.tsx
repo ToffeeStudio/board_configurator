@@ -6,7 +6,7 @@ import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKeyboardAPI} from 'src/store/devicesSlice';
 import {getSelectedTheme} from 'src/store/settingsSlice';
 import {
-  getToffeeLighting, LightingTab, LightingZone, loadToffeeLighting, selectLightingTab, updateLightingZone,
+  getToffeeLighting, LightingZone, loadToffeeLighting, selectLightingTab, updateLightingZone,
 } from 'src/store/toffeeLightingSlice';
 import {DEBUG_ENABLED} from 'src/config/debug';
 import type {KeyboardAPI} from 'src/utils/keyboard-api';
@@ -17,10 +17,9 @@ import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
 import {eyebrow, focusRing, glass, glowEdge, HALO, lift, pickerLift, tabLift} from './halo-style';
 
-const TABS: {id: LightingTab; label: string; debugOnly?: boolean}[] = [
+const TABS: {id: LightingZone; label: string}[] = [
   {id: 'rear', label: 'Underglow'},
   {id: 'front', label: 'Front Lighting'},
-  {id: 'per-key', label: 'Per-Key LED', debugOnly: true},
   {id: 'badge', label: 'Badge'},
 ];
 // Accessible names keep the original menus' wording ("Underglow brightness", "Front effect", ...).
@@ -83,6 +82,10 @@ export function LightingZoneTabs() {
   const tabs = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const nav = tabs.current!;
+    if (tab === 'per-key') {
+      nav.style.setProperty('--tab-width', '0px');
+      return;
+    }
     const active = nav.querySelector<HTMLElement>('[aria-current="page"]')!;
     function align() {
       nav.style.setProperty('--tab-left', active.offsetLeft + 'px');
@@ -95,7 +98,7 @@ export function LightingZoneTabs() {
   }, [tab]);
   return (
     <Tabs ref={tabs} aria-label="Lighting zones" style={{'--glow': colour} as CSSProperties}>
-      {TABS.filter((item) => DEBUG_ENABLED || !item.debugOnly).map((item) => (
+      {TABS.map((item) => (
         <Tab
           key={item.id}
           type="button"
@@ -434,7 +437,10 @@ export function HaloLightingControls() {
 
   if (!keyboard) return <Bar><Message>Connect and select your board to configure lighting.</Message></Bar>;
   if (tab === 'per-key') {
-    return <Bar key={tab} aria-label="Per-Key LED settings"><Column $grow="1 1 auto"><FrontLedMenu /></Column></Bar>;
+    if (!DEBUG_ENABLED) throw new Error('Per-Key LED requires Debug mode.');
+    return <Bar key={tab} aria-label="Per-Key LED settings">
+      <Column $grow="1 1 auto"><Eyebrow>Per-Key LED</Eyebrow><FrontLedMenu /></Column>
+    </Bar>;
   }
   if (status === 'error') {
     return (

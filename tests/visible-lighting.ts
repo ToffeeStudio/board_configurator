@@ -84,7 +84,12 @@ const drag = async (name: string, current: number, target: number) => {
   assert.ok(Math.abs(actual - target) <= 2, `${name} mouse drag should reach ${target}, got ${actual}.`);
   return actual;
 };
-const tab = async (name: string) => page.getByText(name, {exact: true}).click();
+const tab = async (name: string) => {
+  if (name === 'Per-Key LED' && !await page.getByRole('button', {name, exact: true}).isVisible()) {
+    await page.getByText('Developer', {exact: true}).click();
+  }
+  await page.getByRole('button', {name, exact: true}).click();
+};
 try {
   await page.goto(baseUrl + '/toffee-lighting');
   await page.bringToFront();

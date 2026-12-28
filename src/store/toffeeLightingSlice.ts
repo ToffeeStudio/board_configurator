@@ -10,7 +10,7 @@ import {
 } from 'src/utils/toffee_studio/hid';
 
 export type LightingZone = 'rear' | 'front' | 'badge';
-// Per-Key LED is a Debug-only tab beside the three zones.
+// Per-Key LED is opened from the Developer menu in Debug mode.
 export type LightingTab = LightingZone | 'per-key';
 export type LightingZones = Record<LightingZone, LightingState>;
 

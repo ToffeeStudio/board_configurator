@@ -7,7 +7,7 @@ const [dependencies, base, report, screenshot] = process.argv.slice(2);
 if (!dependencies || !base || !report || !screenshot) throw new Error('Required: DEPENDENCIES LOCAL_URL NEW_REPORT SCREENSHOT');
 assert.equal(new URL(base).hostname, '127.0.0.1');
 const {chromium} = createRequire(path.join(dependencies, 'package.json'))('playwright-core');
-const browser = await chromium.launch({headless: false, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const browser = await chromium.launch({headless: process.env.HEADLESS === '1', executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
 const checks: string[] = [], errors: string[] = [];
 const context = await browser.newContext({viewport: {width: 1440, height: 1100}});
 await context.addInitScript(() => {
@@ -39,6 +39,7 @@ try {
   await page.getByRole('button', {name: 'Reset', exact: true}).click();
   assert.equal(await highlighted.count(), 0);
   check('Native Reset clears key history');
+  await page.getByText('Developer', {exact: true}).click();
   await page.getByText('Lighting Debug', {exact: true}).click();
   assert.equal(await page.evaluate(() => {
     const event = new KeyboardEvent('keydown', {code: 'KeyA', cancelable: true});
@@ -74,6 +75,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[style*="background: mediumvioletred; opacity: 0.6"]'));
   await page.evaluate(() => {(window as any).matrixFixture.pressed = false;});
   await page.waitForFunction(() => document.querySelector('[style*="background: mediumvioletred; opacity: 0.4"]'));
+  await page.getByText('Developer', {exact: true}).click();
   await page.getByText('Lighting Debug', {exact: true}).click();
   await page.waitForTimeout(100);
   const reads = await page.evaluate(() => (window as any).matrixFixture.reads);

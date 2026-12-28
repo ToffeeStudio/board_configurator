@@ -1,6 +1,7 @@
 // Debug-only controls for the emulated Module (src/utils/toffee_studio/emulated-board.ts).
 import {useSyncExternalStore} from 'react';
 import styled from 'styled-components';
+import {HALO} from './halo/halo-style';
 import GlowButton from './GlowButton/GlowButton';
 import {useAppDispatch} from 'src/store/hooks';
 import {selectDevice, setForceAuthorize, updateConnectedDevices} from 'src/store/devicesSlice';
@@ -37,29 +38,29 @@ export function ConnectEmulatedBoardButton() {
 // Sits in the sidebar's status line, in place of "<board> connected".
 const Pill = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   width: 100%;
   box-sizing: border-box;
   padding: 8px 8px 8px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(221, 190, 120, 0.55);
-  background: rgba(36, 30, 18, 0.92);
-  color: #f3dcaa;
-  font: 500 12px/1.3 Montserrat, system-ui, sans-serif;
+  border: 1px solid ${HALO.line};
+  background: ${HALO.surface};
+  color: ${HALO.accent};
+  font: 500 11.5px/1.3 Montserrat, system-ui, sans-serif;
   button {
     font: inherit;
     color: inherit;
-    border: 1px solid rgba(221, 190, 120, 0.45);
+    border: 1px solid ${HALO.ambient};
     border-radius: 999px;
     background: transparent;
     padding: 4px 10px;
     cursor: pointer;
   }
-  button:hover {background: rgba(221, 190, 120, 0.16);}
-  button:focus-visible {outline: 2px solid #f3dcaa; outline-offset: 2px;}
+  button:hover {background: ${HALO.edge}20;}
+  button:focus-visible {outline: 2px solid ${HALO.accent}; outline-offset: 2px;}
 `;
 
 /** Always visible while the emulated board stands in for a real one. */

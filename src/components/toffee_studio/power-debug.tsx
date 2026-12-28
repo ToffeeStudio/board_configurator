@@ -1,7 +1,28 @@
-import {HALO} from 'src/utils/themes';
+import styled from 'styled-components';
+import {faBolt, faXmark} from '@fortawesome/free-solid-svg-icons';
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
+import {focusRing, HALO} from './halo/halo-style';
 import {useEffect, useMemo, useState} from 'react';
 import {PowerStatus, ToffeeHIDDevice, ToffeeLightingAPI} from 'src/utils/toffee_studio/hid';
 import {DEBUG_ENABLED} from '../../config/debug';
+
+const Toggle = styled.button`
+  ${focusRing}
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 16px;
+  color: ${HALO.accent};
+  border-radius: 10px;
+  border: 1px solid ${HALO.line};
+  background: ${HALO.surface};
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  svg { width: 18px; }
+  &:hover, &[aria-expanded=true] { border-color: ${HALO.edge}; }
+`;
 
 // Read-only: opening Debug never sends a lighting setter, save or budget override.
 export function PowerDebug({device}: {device: HIDDevice | null}) {
@@ -78,11 +99,19 @@ function PowerDebugContent({device}: {device: HIDDevice | null}) {
   const unlimited = status?.manualMeasurement || status?.currentUnlimited;
   const usage = status && status.ledBudgetMa > 0
     ? Math.round(status.effectiveLedMa * 100 / status.ledBudgetMa) : null;
-  return <section aria-label="Lighting power debug" style={{margin: '0 16px 12px', flexShrink: 0}}>
-    <button aria-pressed={enabled} onClick={() => setEnabled(value => !value)}>
-      {enabled ? 'Hide Debug' : 'Debug: current budget'}
-    </button>
-    {enabled && <div style={{border: `1px solid ${HALO.ambient}`, borderRadius: 8, padding: '12px 16px', marginTop: 8}}>
+  return <section aria-label="Lighting power debug" onKeyDown={e => {
+    if (enabled && e.key === 'Escape') {
+      e.stopPropagation();
+      setEnabled(false);
+      e.currentTarget.querySelector('button')!.focus();
+    }
+  }}>
+    <Toggle type="button" aria-expanded={enabled} aria-label={enabled ? 'Hide Debug' : 'Debug: current budget'}
+      onClick={() => setEnabled(value => !value)}>
+      <FontAwesomeIcon icon={enabled ? faXmark : faBolt} />
+      {enabled ? 'Hide current budget' : 'Current budget'}
+    </Toggle>
+    {enabled && <div>
       <strong>Lighting current · firmware estimate</strong>
       {unlimited && <p style={{margin: '6px 0'}}>{status?.manualMeasurement
         ? 'LIMITER DISABLED — manual measurement firmware. The displayed budget is informational only.'
