@@ -13,7 +13,6 @@ import {DesignTab} from '../components/panes/design';
 import {Settings} from '../components/panes/settings';
 import {Test} from '../components/panes/test';
 import {ToffeeTestPane} from '../components/panes/toffee-test';
-import {DisplayPane} from '../components/panes/display';
 import {ErrorsPaneConfig} from '../components/panes/errors';
 import {ToffeeLighting} from '../components/panes/toffee-lighting';
 import {ToffeeDebug} from '../components/panes/toffee-debug';
@@ -49,13 +48,6 @@ export default [
   //   path: '/debug',
   //   title: 'Debug',
   // },
-  {
-    key: 'display',
-    component: DisplayPane,
-    icon: faDisplay,
-    path: '/display',
-    title: 'Display',
-  },
   {
     key: 'toffee-lighting',
     component: ToffeeLighting,

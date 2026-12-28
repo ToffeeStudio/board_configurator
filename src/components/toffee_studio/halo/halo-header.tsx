@@ -7,7 +7,7 @@ import {HALO} from './halo-style';
 
 const LIGHTING_PATH = '/toffee-lighting';
 const SUBTITLES: Record<string, string> = {
-  '/': 'Keymap, layouts and macros',
+  '/': 'Keymap and macros',
   [LIGHTING_PATH]: '104 LEDs in three zones · changes save after a one-second pause',
 };
 
