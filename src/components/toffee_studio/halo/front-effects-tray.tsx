@@ -78,6 +78,9 @@ const Tray = styled.div`
     gap: 8px;
   }
   .push { margin-left: auto; }
+  .compact { min-height: 28px; gap: 6px; }
+  .compact button.apply { height: 28px; padding: 0 10px; font-size: 12px; }
+  .compact button.round { width: 28px; height: 28px; }
   .eyebrow { ${eyebrow} }
   .heading { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
   .search { position: relative; flex: 1 1 145px; max-width: 265px; }
@@ -162,23 +165,24 @@ const Tiles = styled.div<{$expanded: boolean; $columns: number}>`
 type Props = {
   state: LightingState;
   count: number;
-  draft: number | null;
-  setDraft: (effect: number | null) => void;
+  expanded: boolean;
+  setExpanded: (expanded: boolean) => void;
   apply: (effect: number) => void;
 };
 
 const searchable = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function FrontEffectsTray({state, count, draft, setDraft, apply}: Props) {
+export function FrontEffectsTray({state, count, expanded, setExpanded, apply}: Props) {
   const tray = useRef<HTMLDivElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
   const [family, setFamily] = useState('');
   const [position, setPosition] = useState(0);
-  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [playing, setPlaying] = useState(false);
+  const [draft, setDraft] = useState<number | null>(null);
   const size = useSize(tray);
-  const expanded = draft !== null;
   const effect = draft ?? state.effect;
+  const pending = effect !== state.effect;
   const supported = order.filter(id => id < count);
   const results = supported.filter(id => (!family || families[family].includes(id))
     && searchable(FRONT_EFFECTS[id].label).includes(searchable(query)));
@@ -186,41 +190,51 @@ export function FrontEffectsTray({state, count, draft, setDraft, apply}: Props) 
   const perPage = columns * 2;
   const start = Math.floor(position / perPage) * perPage;
   const end = Math.min(start + perPage, results.length);
-  const visible = expanded ? results.slice(start, end)
-    : [effect, ...supported.filter(id => id !== effect)].slice(0, 5);
+  // Keep the saved effect and the shortcut positions stable while browsing.
+  const shortcuts = [state.effect, ...supported.filter(id => id !== state.effect)].slice(0, 5);
+  if (!shortcuts.includes(effect)) shortcuts[shortcuts.length - 1] = effect;
+  const visible = expanded ? results.slice(start, end) : shortcuts;
 
-  useFrontPreview(tray, {...state, effect}, paused);
+  useFrontPreview(tray, {...state, effect}, playing);
 
-  function open(id: number) {
+  function open() {
     setQuery('');
     setFamily('');
-    setPosition(supported.indexOf(id));
-    setDraft(id);
+    setPosition(supported.indexOf(effect));
+    setExpanded(true);
   }
 
   function close() {
     setDraft(null);
+    setExpanded(false);
     requestAnimationFrame(() => expandButton.current?.focus({preventScroll: true}));
   }
 
+  function confirm() {
+    if (pending) apply(effect);
+    close();
+  }
+
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded && !pending) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        // The open native picker handles Escape before the gallery does.
+        if (event.target instanceof HTMLOptionElement) return;
         event.preventDefault();
         close();
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [expanded]);
+  }, [expanded, pending]);
 
   const label = FRONT_EFFECTS[effect].label;
-  const pauseLabel = paused ? 'Play previews' : 'Pause previews';
+  const pauseLabel = playing ? 'Pause thumbnails' : 'Play thumbnails';
   const pause = (
     <button type="button" className="round" aria-label={pauseLabel} title={pauseLabel}
-      onClick={() => setPaused(!paused)}>
-      <Icon icon={paused ? faPlay : faPause} />
+      onClick={() => setPlaying(!playing)}>
+      <Icon icon={playing ? faPause : faPlay} />
     </button>
   );
   const previous = (supported.indexOf(effect) + count - 1) % count;
@@ -248,9 +262,16 @@ export function FrontEffectsTray({state, count, draft, setDraft, apply}: Props) 
           </button>
         </div>
       ) : (
-        <div className="row">
-          <span className="eyebrow">Front effect</span>
-          <button type="button" className="link push" ref={expandButton} onClick={() => open(effect)}>
+        <div className="row compact">
+          {pending ? (
+            <>
+              <button type="button" className="apply" onClick={confirm}>Use effect <Icon icon={faCheck} /></button>
+              <button type="button" className="round" aria-label="Cancel preview" title="Cancel preview" onClick={close}>
+                <Icon icon={faXmark} />
+              </button>
+            </>
+          ) : <span className="eyebrow">Front effect</span>}
+          <button type="button" className="link push" ref={expandButton} onClick={open}>
             <Icon icon={faTableCellsLarge} /> Expand gallery
           </button>
         </div>
@@ -260,8 +281,7 @@ export function FrontEffectsTray({state, count, draft, setDraft, apply}: Props) 
         {visible.map(id => (
           <button type="button" key={id} aria-pressed={id === effect} aria-label={FRONT_EFFECTS[id].label}
             title={FRONT_EFFECTS[id].label} onClick={() => {
-              if (!expanded) return open(id);
-              setPosition(results.indexOf(id));
+              if (expanded) setPosition(results.indexOf(id));
               setDraft(id);
             }}>
             <canvas width={320} height={100} data-effect={id} aria-hidden="true" />
@@ -292,19 +312,18 @@ export function FrontEffectsTray({state, count, draft, setDraft, apply}: Props) 
             {effect !== 0 && state.saturation === 0 && <span className="sample">White hides hue changes</span>}
           </span>
           <button type="button" className="link push" onClick={close}>Cancel</button>
-          <button type="button" className="apply" disabled={!visible.length}
-            onClick={() => {if (effect !== state.effect) apply(effect); close();}}>
+          <button type="button" className="apply" disabled={!visible.length} onClick={confirm}>
             Use effect <Icon icon={faCheck} />
           </button>
         </div>
       ) : (
         <div className="row">
-          <strong>{label}</strong>
+          <strong aria-live="polite">{label}</strong>
           <div className="push">{pause}</div>
           <button type="button" className="round" aria-label="Preview previous effect"
-            onClick={() => open(supported[previous])}><Icon icon={faChevronLeft} /></button>
+            onClick={() => setDraft(supported[previous])}><Icon icon={faChevronLeft} /></button>
           <button type="button" className="round" aria-label="Preview next effect"
-            onClick={() => open(supported[next])}><Icon icon={faChevronRight} /></button>
+            onClick={() => setDraft(supported[next])}><Icon icon={faChevronRight} /></button>
         </div>
       )}
     </Tray>

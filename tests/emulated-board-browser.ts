@@ -120,22 +120,35 @@ try {
   const solid = page.locator('canvas[data-effect="1"]');
   const frame = (canvas: any) => canvas.evaluate((c: HTMLCanvasElement) =>
     Array.from(c.getContext('2d')!.getImageData(0, Math.floor(c.height / 10), c.width, 1).data));
-  await button('Expand gallery').click();
-  await page.getByText('1–12 of 45', {exact: true}).waitFor();
+  await page.getByText(/Normal firmware saves changes/).waitFor();
   await button('Cycle Left–Right').click();
+  assert.equal(await button('Expand gallery').count(), 1);
+  assert.equal(await page.getByRole('searchbox').count(), 0);
+  assert.equal(await button('Cancel preview').count(), 1);
   const first = await Promise.all([frame(board), frame(cycle), frame(solid)]);
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(300);
   assert.notDeepEqual(await frame(board), first[0]);
+  assert.deepEqual(await frame(cycle), first[1]);
+  await button('Play thumbnails').click();
+  await page.waitForTimeout(300);
   assert.notDeepEqual(await frame(cycle), first[1]);
   assert.deepEqual(await frame(solid), first[2]);
-  await button('Pause previews').click();
+  await button('Pause thumbnails').click();
   const frozen = await Promise.all([frame(board), frame(cycle)]);
-  await page.waitForTimeout(250);
-  assert.deepEqual(await Promise.all([frame(board), frame(cycle)]), frozen);
-  await button('Play previews').click();
+  await button('Expand gallery').click();
+  await page.getByText('1–12 of 45', {exact: true}).waitFor();
+  assert.equal(await button('Cycle Left–Right').getAttribute('aria-pressed'), 'true');
   await page.waitForTimeout(250);
   assert.notDeepEqual(await frame(board), frozen[0]);
-  check('Full keyboard and visible cycle tile animate, Solid stays still, pause and resume work');
+  assert.deepEqual(await frame(cycle), frozen[1]);
+  await button('Play thumbnails').click();
+  await page.waitForTimeout(250);
+  assert.notDeepEqual(await frame(cycle), frozen[1]);
+  assert.deepEqual(await emulatedState(), original);
+  check('Compact selection stays local. The keyboard keeps playing while thumbnails start still, play and pause independently across both views');
+
+  const panel = page.locator('section[aria-label="Front Lighting settings"]');
+  const family = page.getByRole('combobox', {name: 'Effect family'});
 
   const ids: number[] = [];
   for (;;) {
@@ -145,7 +158,7 @@ try {
     await button('Next page').click();
   }
   assert.deepEqual(ids.sort((a, b) => a - b), FRONT_EFFECTS.map(e => e.value));
-  await page.getByRole('combobox', {name: 'Effect family'}).selectOption('Reactive');
+  await family.selectOption('Reactive');
   await button('Typing Heatmap').click();
   await text('Sample keystrokes').waitFor();
   await page.getByRole('searchbox').fill('no such effect');
@@ -166,13 +179,18 @@ try {
   assert.equal(await board.count(), 0);
   await page.emulateMedia({reducedMotion: 'reduce'});
   await button('Front Lighting').click();
-  await button('Play previews').waitFor();
-  const reduced = await frame(board);
-  await page.waitForTimeout(200);
-  assert.deepEqual(await frame(board), reduced);
+  await button('Play thumbnails').waitFor();
+  const reduced = await Promise.all([frame(board), frame(cycle)]);
+  await page.waitForTimeout(300);
+  assert.notDeepEqual(await frame(board), reduced[0]);
+  assert.deepEqual(await frame(cycle), reduced[1]);
+  await button('Expand gallery').click();
+  assert.equal(await panel.evaluate((el: HTMLElement) => el.getAnimations().length), 0);
+  assert.equal(await panel.locator('[inert]').count(), 0);
+  await button('Cancel').click();
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await button('Underglow').click();
-  check('Use effect changes only the front effect. Reduced motion starts paused. Leaving Front removes its preview');
+  check('Compact Use effect changes only the front effect. The main preview runs even with reduced motion, thumbnails start paused and leaving Front removes its preview');
 
   await page.locator('input[aria-label="Underglow brightness"]').evaluate((input: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '61');

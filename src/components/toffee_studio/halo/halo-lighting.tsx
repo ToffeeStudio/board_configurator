@@ -252,7 +252,7 @@ function Slider({label, name, value, colour, onChange}: {
 function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZone}) {
   const dispatch = useAppDispatch();
   const {capabilities, zones} = useAppSelector(getToffeeLighting);
-  const [draft, setDraft] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const state = zones![zone];
   const name = NAMES[zone];
   const colour = themeColour(useAppSelector(getSelectedTheme));
@@ -268,10 +268,10 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
     dispatch(updateLightingZone(keyboard, zone, change));
   return (
     <Bar aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
-      <Column $grow={draft === null ? '2 1 340px' : '1 1 100%'}>
+      <Column $grow={!expanded ? '2 1 340px' : '1 1 100%'}>
         {zone === 'front' ? (
-          <FrontEffectsTray state={state} count={capabilities!.frontEffects} draft={draft}
-            setDraft={setDraft} apply={effect => update({effect})} />
+          <FrontEffectsTray state={state} count={capabilities!.frontEffects} expanded={expanded}
+            setExpanded={setExpanded} apply={effect => update({effect})} />
         ) : qmk ? (
           <>
             <Eyebrow as="label" htmlFor="rear-effect">Underglow effect</Eyebrow>
@@ -310,7 +310,7 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
           </label>
         )}
       </Column>
-      {draft === null && (
+      {!expanded && (
         <>
           <Column $grow="1 1 220px">
             <Slider label="Brightness" name={`${name} brightness`} value={state.brightness} colour={colour}

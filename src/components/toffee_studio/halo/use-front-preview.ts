@@ -42,10 +42,11 @@ function paint(ctx: CanvasRenderingContext2D, shapes: KeyShape[], colours: strin
   }
 }
 
-export function useFrontPreview(tray: RefObject<HTMLDivElement>, state: LightingState, paused: boolean) {
+export function useFrontPreview(tray: RefObject<HTMLDivElement>, state: LightingState, playThumbnails: boolean) {
   const board = useContext(FrontCanvas)?.[0];
   const keys = useAppSelector(getSelectedKeyDefinitions);
-  const clock = useRef(1080);
+  const boardTime = useRef(1080);
+  const tileTime = useRef(1080);
   const shapes = useMemo(() => keys.filter(k => !k.d).map(({x, y, w, h, row, col}) => {
     const led = ledAt.get(row * 8 + col);
     if (led === undefined) throw new Error(`Missing front LED at ${row},${col}`);
@@ -57,8 +58,8 @@ export function useFrontPreview(tray: RefObject<HTMLDivElement>, state: Lighting
     return {led, face, tile};
   }), [keys]);
 
-  // Recollect only the mounted page on a UI change. One shared clock drives the
-  // full keyboard and its thumbnails without dispatching or re-rendering React.
+  // One render loop, with a separate timestamp so paused thumbnails keep
+  // their frame through React updates while the keyboard continues playing.
   useLayoutEffect(() => {
     const tiles = Array.from(tray.current!.querySelectorAll<HTMLCanvasElement>('canvas[data-effect]'));
     const targets = tiles.map(tile => ({
@@ -69,26 +70,31 @@ export function useFrontPreview(tray: RefObject<HTMLDivElement>, state: Lighting
     // Keep examples legible even on a board set to white or zero brightness.
     // Only the full keyboard shows the user's actual brightness and saturation.
     const sample = {...state, brightness: 255, saturation: state.saturation === 0 ? 230 : state.saturation};
-    const moving = targets.filter(target => !staticFront(target.effect));
+    const moving = targets.filter(target =>
+      (target.large || playThumbnails) && !staticFront(target.effect));
     let request = 0;
     let last = performance.now();
     function draw(views: typeof targets) {
-      const hits = sampleHits(clock.current);
+      const tileHits = sampleHits(tileTime.current);
       for (const {ctx, effect, large} of views) {
-        const colours = frontFrame(large ? state : {...sample, effect}, clock.current, hits);
+        const colours = large
+          ? frontFrame(state, boardTime.current, sampleHits(boardTime.current))
+          : frontFrame({...sample, effect}, tileTime.current, tileHits);
         paint(ctx, shapes, colours, large);
       }
     }
     function animate(now: number) {
       if (now - last >= 1000 / 30 - 1) {
-        clock.current += Math.min(100, now - last);
+        const elapsed = Math.min(100, now - last);
+        boardTime.current += elapsed;
+        if (playThumbnails) tileTime.current += elapsed;
         last = now;
         draw(moving);
       }
       request = requestAnimationFrame(animate);
     }
     draw(targets);
-    if (!paused && moving.length) request = requestAnimationFrame(animate);
+    if (moving.length) request = requestAnimationFrame(animate);
     return () => {
       cancelAnimationFrame(request);
       if (main) main.clearRect(0, 0, main.canvas.width, main.canvas.height);

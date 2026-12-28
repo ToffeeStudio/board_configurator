@@ -50,7 +50,20 @@ try {
   }
   check('All10 underglow effects send their IDs');
   await tab('Front');
+  await button('Solid').waitFor();
+  assert.equal(await saveNote.count(),0);
   const saved = await snapshot();
+  await button('Cycle Left–Right').click();
+  assert.equal(await button('Cycle Left–Right').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('searchbox').count(),0);
+  await button('Preview next effect').click();
+  assert.equal(await button('Typing Heatmap').getAttribute('aria-pressed'),'true');
+  await button('Preview previous effect').click();
+  assert.equal(await button('Cycle Left–Right').getAttribute('aria-pressed'),'true');
+  await button('Cancel preview').click();
+  assert.equal(await button('Solid').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await snapshot(),saved);
+  check('Compact icons and arrows stay compact and local. Cancel returns to the original effect without a packet');
   await button('Expand gallery').click();
   await button('Cycle Left–Right').click();
   await button('Next page').click();
@@ -58,10 +71,13 @@ try {
   await button('Typing Heatmap').click();
   await button('Cancel').click();
   await button('Preview next effect').click();
+  assert.equal(await page.getByRole('searchbox').count(),0);
   await page.keyboard.press('Escape');
   await button('Expand gallery').click();
   await button('Breathing').click();
   await tab('Badge');
+  assert.equal(await saveNote.count(),0);
+  check('With Debug off no lighting zone shows the firmware save note');
   await tab('Front');
   assert.equal(await button('Solid').getAttribute('aria-pressed'),'true');
   assert.deepEqual(await snapshot(),saved);
