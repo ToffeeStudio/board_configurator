@@ -27,7 +27,7 @@ const keyboard = getSelectedKeyboardAPI(store.getState()) as any;
 await store.dispatch(loadToffeeLighting(keyboard));
 let state = getToffeeLighting(store.getState());
 assert.equal(state.status, 'ready');
-assert.deepEqual(state.capabilities, {version: 3, frontEffects: 45, badgeEffects: 6, qmkUnderglow: true,
+assert.deepEqual(state.capabilities, {edition: 'blue', version: 3, frontEffects: 45, badgeEffects: 6, qmkUnderglow: true,
   limits: {front: 30, badge: 36, rear: 101}});
 assert.deepEqual(state.zones, {
   rear: {effect: 19, speed: 110, brightness: 101, hue: 190, saturation: 255},

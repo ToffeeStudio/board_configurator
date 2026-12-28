@@ -37,6 +37,7 @@ test('Toffee lighting replies pass the app’s own validation and keep what was 
   const api = new ToffeeLightingAPI(new ToffeeHIDDevice(device));
   const capabilities = await api.getCapabilities();
   expect(capabilities.version).toBe(3);
+  expect(capabilities.edition).toBe('blue');
   expect(capabilities.qmkUnderglow).toBe(true);
   for (let id = 10; id < 53; ++id) {
     await api.setAnimation(id);
@@ -50,7 +51,14 @@ test('Toffee lighting replies pass the app’s own validation and keep what was 
   expect(capabilities.limits?.rear).toBeLessThan(255);
   expect(power.limited).toBe(false);
   await api.setAnimation(4); await api.setSpeed(33); await api.setBrightness(77); await api.setColor(10, 20);
-  expect(await api.getLightingState()).toEqual({effect: 4, speed: 33, brightness: 77, hue: 10, saturation: 20});
+  const limited = (await api.getCapabilities()).limits!.rear;
+  expect(limited).toBeLessThan(77);
+  expect(await api.getLightingState()).toEqual({effect: 4, speed: 33, brightness: limited, hue: 10, saturation: 20});
+  await api.setColor(10, 255);
+  expect((await api.getCapabilities()).limits!.rear).toBeGreaterThan(77);
+  expect((await api.getLightingState()).brightness).toBe(limited);
+  await api.setBrightness(77);
+  expect((await api.getLightingState()).brightness).toBe(77);
   const front = {effect: 2, speed: 9, brightness: 120, hue: 40, saturation: 200};
   await api.setFrontState(front);
   expect(await api.getFrontState()).toEqual(front);

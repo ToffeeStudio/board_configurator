@@ -124,7 +124,7 @@ export function emulatedReply(state: EmulatedState, report: Uint8Array, now = 0)
     reply[26] = 0xa5; reply[27] = code; reply.set(p.slice(2, 6), 28);
     const data = (bytes: number[]) => reply.set(bytes, 1);
     switch (code) {
-      case 0x85: data([3, 66, 22, 16, LED_COUNT, FRONT_EFFECTS.length, BADGE_EFFECTS.length, QMK_UNDERGLOW.length, 30, 36, emulatedLimit(state)]); break;
+      case 0x85: data([3, 66, 22, 16, LED_COUNT, FRONT_EFFECTS.length, BADGE_EFFECTS.length, QMK_UNDERGLOW.length, 30, 36, emulatedLimit(state), 2]); break;
       case 0x76: data([...state.rear, QMK_UNDERGLOW.length]); break;
       case 0x71:
         if (a[0] >= REAR_COUNT) {reply[0] = 0xef; break;}
@@ -158,6 +158,7 @@ export function emulatedReply(state: EmulatedState, report: Uint8Array, now = 0)
       // Display filesystem and factory-debug commands: the screenless Module rejects them.
       default: reply[0] = 0xef;
     }
+    if (changed) state.rear[2] = Math.min(state.rear[2], emulatedLimit(state));
     return {reply, changed};
   }
 

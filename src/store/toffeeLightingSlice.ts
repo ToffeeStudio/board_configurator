@@ -133,10 +133,13 @@ export const updateLightingZone = (keyboard: KeyboardAPI, zone: LightingZone,
     const next = await api.getCapabilities();
     if (!current()) return;
     if (!next.limits) throw new Error('Keyboard stopped reporting its brightness limits.');
-    const brightness = Math.min(edited.rear.brightness, next.limits.rear);
+    // Edition firmware latches reductions even if a later edit has freed power.
+    const brightness = next.edition ? (await api.getLightingState()).brightness :
+      Math.min(edited.rear.brightness, next.limits.rear);
+    if (!current()) return;
     const rear = {...edited.rear, brightness};
     dispatch(loaded({capabilities: next, zones: {...edited, rear}}));
-    if (brightness < edited.rear.brightness) await api.setBrightness(brightness);
+    if (!next.edition && brightness < edited.rear.brightness) await api.setBrightness(brightness);
   }).catch((error: Error) => {
     console.error(`Lighting: ${zone} update failed.`, error);
     if (getSelectedKeyboardAPI(getState()) === keyboard) dispatch(failed(error.message));
