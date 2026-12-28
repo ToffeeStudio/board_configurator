@@ -10,7 +10,7 @@ import {
 } from 'src/store/toffeeLightingSlice';
 import {DEBUG_ENABLED} from 'src/config/debug';
 import type {KeyboardAPI} from 'src/utils/keyboard-api';
-import {BADGE_EFFECTS, FRONT_EFFECTS, REAR_EFFECTS} from 'src/utils/toffee_studio/lighting-effects';
+import {BADGE_EFFECTS, FRONT_EFFECTS, REAR_EFFECTS, QMK_UNDERGLOW} from 'src/utils/toffee_studio/lighting-effects';
 import {themeColour} from 'src/utils/color-math';
 import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
@@ -131,6 +131,21 @@ const Eyebrow = styled.span`
   }
 `;
 
+const EffectSelect = styled.select`
+  ${focusRing}
+  ${glowEdge}
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid ${HALO.line};
+  border-radius: 12px;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  &:hover { border-color: ${HALO.lavender}; }
+`;
+
 const Chips = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -239,6 +254,12 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
   const name = NAMES[zone];
   const colour = themeColour(useAppSelector(getSelectedTheme));
   const animated = zone !== 'badge' || capabilities!.version === 3;
+  const qmk = zone === 'rear' && capabilities!.qmkUnderglow;
+  const mode = state.effect - REAR_EFFECTS.length;
+  // Stock qmk_rgblight showIf rules. An old saved Module effect stays active
+  // until the user chooses a new one. Reading a board never rewrites it.
+  const showSpeed = animated && !(qmk && mode === 0);
+  const showColour = !(qmk && (mode === 0 || mode === 35));
   const effects = zone === 'rear' ? REAR_EFFECTS
     : zone === 'front' ? FRONT_EFFECTS.slice(0, capabilities!.frontEffects) : BADGE_EFFECTS;
   const update = (change: Parameters<typeof updateLightingZone>[2]) =>
@@ -246,7 +267,16 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
   return (
     <Bar aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
       <Column $grow="2 1 340px">
-        {animated ? (
+        {qmk ? (
+          <>
+            <Eyebrow as="label" htmlFor="rear-effect">Underglow effect</Eyebrow>
+            <EffectSelect id="rear-effect" value={state.effect}
+              onChange={event => update({effect: Number(event.target.value)})}>
+              {mode < 0 && <option hidden disabled value={state.effect}>{REAR_EFFECTS[state.effect].label} (saved)</option>}
+              {QMK_UNDERGLOW.map(({label, value}) => <option key={value} value={value}>{label}</option>)}
+            </EffectSelect>
+          </>
+        ) : animated ? (
           <>
             <Eyebrow>{name} effect<output>{effects[state.effect].label}</output></Eyebrow>
             <Chips role="group" aria-label={`${name} effect`}>
@@ -278,16 +308,18 @@ function ZoneControls({keyboard, zone}: {keyboard: KeyboardAPI; zone: LightingZo
       <Column $grow="1 1 220px">
         <Slider label="Brightness" name={`${name} brightness`} value={state.brightness} colour={colour}
           onChange={(brightness) => update({brightness})} />
-        {animated && (
+        {showSpeed && (
           <Slider label="Speed" name={`${name} speed`} value={state.speed} colour={colour}
             onChange={(speed) => update({speed})} />
         )}
       </Column>
-      <Column $grow="0 1 auto">
-        <Eyebrow>Colour<output>{colourName(state.hue, state.saturation)}</output></Eyebrow>
-        <HueSatPicker label={`${name} colour`} hue={state.hue} saturation={state.saturation}
-          onChange={(hue, saturation) => update({hue, saturation})} />
-      </Column>
+      {showColour && (
+        <Column $grow="0 1 auto">
+          <Eyebrow>Colour<output>{colourName(state.hue, state.saturation)}</output></Eyebrow>
+          <HueSatPicker label={`${name} colour`} hue={state.hue} saturation={state.saturation}
+            onChange={(hue, saturation) => update({hue, saturation})} />
+        </Column>
+      )}
       <Note>
         Normal firmware saves changes after a one-second pause. Temporary test firmware does not save.
         {zone === 'badge' && ' The badge is independent of front and rear lighting.'}

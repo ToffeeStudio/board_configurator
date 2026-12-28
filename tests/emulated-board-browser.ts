@@ -3,6 +3,7 @@
 // Run: bun tests/emulated-board-browser.ts <dir with playwright-core> http://127.0.0.1:5173 <new report.json> <screenshot.png>
 // CHROME_PATH and HEADLESS=1 are optional overrides for machines without the Mac Chrome path.
 import assert from 'node:assert/strict';
+import {QMK_UNDERGLOW} from '../src/utils/toffee_studio/lighting-effects';
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -99,6 +100,16 @@ try {
     getComputedStyle(document.querySelector('canvas')!).getPropertyValue('--key-glow').trim()), '#7800f5');
   check('Lighting page shows the board (66 Dolch keys, lavender Esc and Enter, theme glow) and reads the emulated underglow; the background stays theme purple; Per-Key LED and the power panel show in Debug; URL keeps ?debug=1');
 
+  const effect = page.getByRole('combobox', {name: 'Underglow effect'});
+  assert.deepEqual(await effect.locator('option').allTextContents(), QMK_UNDERGLOW.map(e => e.label));
+  for (const {mode, value} of QMK_UNDERGLOW) {
+    await effect.selectOption(String(value));
+    await page.waitForFunction(id => JSON.parse(sessionStorage.getItem('toffee-emulated-board')!).rear[0] === id, value);
+    assert.equal(await page.locator('[aria-label="Underglow speed"]').count(), Number(mode !== 0));
+    assert.equal(await page.locator('[aria-label="Underglow colour"]').count(), Number(mode !== 0 && mode !== 35));
+  }
+  check('All 43 VIA entries in order, effect writes and stock speed/colour visibility');
+
   await page.locator('input[aria-label="Underglow brightness"]').evaluate((input: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '61');
     input.dispatchEvent(new Event('input', {bubbles: true}));
@@ -109,6 +120,7 @@ try {
   await text('Emulated board · no hardware').waitFor();
   await brightness(61);
   assert.equal((await emulatedState()).rear[2], 61);
+  assert.equal(await effect.inputValue(), '52');
   assert.equal(new URL(page.url()).searchParams.get('debug'), '1');
   check('A lighting change reaches the emulated board, and a reload reconnects it with the change kept');
 

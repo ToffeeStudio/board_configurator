@@ -7,7 +7,7 @@
 // lighting last for this browser tab (sessionStorage), and so does the connection, so a reload
 // comes back to the same emulated board.
 import {DEBUG_ENABLED} from '../../config/debug';
-import {BADGE_EFFECTS, FRONT_EFFECTS} from './lighting-effects';
+import {BADGE_EFFECTS, FRONT_EFFECTS, QMK_UNDERGLOW, REAR_COUNT} from './lighting-effects';
 
 export const EMULATED_PRODUCT_NAME = 'Toffee Module (emulated)';
 const VENDOR_ID = 0x1067, PRODUCT_ID = 0x626d;
@@ -60,7 +60,7 @@ export function defaultEmulatedState(): EmulatedState {
   for (let i = ROWS * COLS; i < keymap.length; i++) keymap[i] = KC_TRNS;
   return {
     keymap, macros: Array(MACRO_BYTES).fill(0), layoutOptions: 0,
-    rear: [7, 110, 180, 190, 255], front: [1, 100, 140, 190, 230], badge: [1, 160, 200, 255, 1, 100],
+    rear: [QMK_UNDERGLOW[9].value, 110, 180, 190, 255], front: [1, 100, 140, 190, 230], badge: [1, 160, 200, 255, 1, 100],
     leds: Array(LED_COUNT).fill(255), keylights: [180, 1, 140, 190, 230],
   };
 }
@@ -71,7 +71,7 @@ const isByteArray = (value: unknown, length: number, maximum = 255) =>
 function validState(value: any): value is EmulatedState {
   return value && isByteArray(value.keymap, LAYERS * ROWS * COLS, 0xffff) &&
     isByteArray(value.macros, MACRO_BYTES) && Number.isInteger(value.layoutOptions) &&
-    isByteArray(value.rear, 5) && isByteArray(value.front, 5) && isByteArray(value.badge, 6) &&
+    isByteArray(value.rear, 5) && value.rear[0] < REAR_COUNT && isByteArray(value.front, 5) && isByteArray(value.badge, 6) &&
     isByteArray(value.leds, LED_COUNT) && isByteArray(value.keylights, 5);
 }
 
@@ -113,9 +113,11 @@ export function emulatedReply(state: EmulatedState, report: Uint8Array, now = 0)
     reply[26] = 0xa5; reply[27] = code; reply.set(p.slice(2, 6), 28);
     const data = (bytes: number[]) => reply.set(bytes, 1);
     switch (code) {
-      case 0x85: data([3, 66, 22, 16, LED_COUNT, FRONT_EFFECTS.length, BADGE_EFFECTS.length]); break;
-      case 0x76: data(state.rear); break;
-      case 0x71: state.rear[0] = clamp(a[0], 9); changed = true; break;
+      case 0x85: data([3, 66, 22, 16, LED_COUNT, FRONT_EFFECTS.length, BADGE_EFFECTS.length, QMK_UNDERGLOW.length]); break;
+      case 0x76: data([...state.rear, QMK_UNDERGLOW.length]); break;
+      case 0x71:
+        if (a[0] >= REAR_COUNT) {reply[0] = 0xef; break;}
+        state.rear[0] = a[0]; changed = true; break;
       case 0x72: state.rear[1] = a[0]; changed = true; break;
       case 0x74: state.rear[2] = a[0]; changed = true; break;
       case 0x75: state.rear[3] = a[0]; state.rear[4] = a[1]; changed = true; break;

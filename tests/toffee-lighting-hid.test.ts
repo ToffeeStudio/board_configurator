@@ -75,7 +75,7 @@ describe('Expanded lighting protocol', () => {
   test('v3 advertises exact front/badge counts; unknown versions and mismatched counts fail', async () => {
     const device = new MockHID(async () => device.reply([0, 3, 66, 22, 16, 104, FRONT_EFFECTS.length, BADGE_EFFECTS.length]));
     const api = new ToffeeLightingAPI(new ToffeeHIDDevice(asHID(device)));
-    expect(await api.getCapabilities()).toEqual({version: 3, frontEffects: 45, badgeEffects: 6});
+    expect(await api.getCapabilities()).toEqual({version: 3, frontEffects: 45, badgeEffects: 6, qmkUnderglow: false});
     for (const caps of [[4,66,22,16,104,45,6], [3,66,22,16,104,44,6], [3,66,22,16,104,45,5]]) {
       device.onSend = async () => device.reply([0, ...caps]);
       await expect(api.getCapabilities()).rejects.toThrow('latest screenless');
@@ -352,7 +352,7 @@ describe('Module lighting HID', () => {
         () => api.setBadgeState({enabled: true, brightness: value, hue: 0, saturation: 0})])
         await expect(command()).rejects.toThrow('must be an integer');
     }
-    await expect(api.setAnimation(10)).rejects.toThrow('Underglow effect');
+    await expect(api.setAnimation(53)).rejects.toThrow('Underglow effect');
     await expect(api.setFrontState({effect: FRONT_EFFECTS.length, speed: 100, brightness: 18, hue: 0, saturation: 0}))
       .rejects.toThrow('Front effect');
     expect(device.packets.length).toBe(0);

@@ -1,6 +1,6 @@
 import {ToffeeCDC} from './cdc';
 import lightingMap from './lighting-map.json';
-import {FRONT_EFFECTS, BADGE_EFFECTS} from './lighting-effects';
+import {FRONT_EFFECTS, BADGE_EFFECTS, QMK_UNDERGLOW, REAR_COUNT, REAR_EFFECTS} from './lighting-effects';
 
 /**
  * Command IDs for the custom module filesystem protocol.
@@ -234,7 +234,7 @@ export class ToffeeFileSystemAPI {
 export type LightingState = {effect: number; speed: number; brightness: number; hue: number; saturation: number};
 export type BadgeState = {enabled: boolean; brightness: number; hue: number; saturation: number};
 export type BadgeAnimationState = BadgeState & {effect: number; speed: number};
-export type LightingCapabilities = {version: number; frontEffects: number; badgeEffects: number};
+export type LightingCapabilities = {version: number; frontEffects: number; badgeEffects: number; qmkUnderglow: boolean};
 export type PowerStatus = {
   frontBadgeMax: number | null; // v2 firmware output rescaling; v1 does not report it.
   manualMeasurement: boolean;
@@ -301,10 +301,10 @@ export class ToffeeLightingAPI {
 
   /**
    * Sets the lighting animation effect.
-   * @param effectId The ID of the animation (0-9).
+   * @param effectId The Module effect ID, including the RGBLight offset.
    */
   public async setAnimation(effectId: number): Promise<void> {
-    const payload = new Uint8Array([byte(effectId, 'Underglow effect', 9)]);
+    const payload = new Uint8Array([byte(effectId, 'Underglow effect', REAR_COUNT - 1)]);
     await this.command(CommandID.MODULE_CMD_SET_ANIMATION, payload);
   }
 
@@ -343,7 +343,10 @@ export class ToffeeLightingAPI {
           data[0] === 3 && data[5] === FRONT_EFFECTS.length && data[6] === BADGE_EFFECTS.length)) {
       throw new Error('This menu requires the latest screenless Module lighting firmware.');
     }
-    return {version: data[0], frontEffects: data[5], badgeEffects: data[0] === 2 ? 2 : data[6]};
+    if (data[7] !== 0 && data[7] !== QMK_UNDERGLOW.length)
+      throw new Error('Unknown Module RGBLight menu.');
+    return {version: data[0], frontEffects: data[5], badgeEffects: data[0] === 2 ? 2 : data[6],
+      qmkUnderglow: data[7] === QMK_UNDERGLOW.length};
   }
   public async getFrontState(): Promise<LightingState> {
     const data = await this.command(CommandID.MODULE_CMD_FRONT_GET, new Uint8Array());
@@ -398,7 +401,8 @@ export class ToffeeLightingAPI {
    */
   public async getLightingState(): Promise<{ effect: number; speed: number; brightness: number; hue: number; saturation: number; }> {
     const responseData = await this.command(CommandID.MODULE_CMD_GET_LIGHTING_STATE, new Uint8Array());
-    if (responseData[0] > 9) throw new Error('Invalid underglow effect.');
+    const count = responseData[5] === QMK_UNDERGLOW.length ? REAR_COUNT : REAR_EFFECTS.length;
+    if (responseData[0] >= count) throw new Error('Invalid underglow effect.');
     // Response payload is: [effect, speed, brightness, hue, sat]
     return {
       effect: responseData[0],

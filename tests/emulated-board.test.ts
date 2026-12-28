@@ -35,7 +35,13 @@ test('Toffee lighting replies pass the app’s own validation and keep what was 
   connectEmulatedBoard();
   const [device] = await navigator.hid.getDevices();
   const api = new ToffeeLightingAPI(new ToffeeHIDDevice(device));
-  expect((await api.getCapabilities()).version).toBe(3);
+  const capabilities = await api.getCapabilities();
+  expect(capabilities.version).toBe(3);
+  expect(capabilities.qmkUnderglow).toBe(true);
+  for (let id = 10; id < 53; ++id) {
+    await api.setAnimation(id);
+    expect((await api.getLightingState()).effect).toBe(id);
+  }
   const power = await api.getPowerStatus();
   expect(power.frontBadgeMax).toBe(190);
   expect(power.limited).toBe(false);

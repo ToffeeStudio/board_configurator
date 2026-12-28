@@ -27,9 +27,9 @@ const keyboard = getSelectedKeyboardAPI(store.getState()) as any;
 await store.dispatch(loadToffeeLighting(keyboard));
 let state = getToffeeLighting(store.getState());
 assert.equal(state.status, 'ready');
-assert.deepEqual(state.capabilities, {version: 3, frontEffects: 45, badgeEffects: 6});
+assert.deepEqual(state.capabilities, {version: 3, frontEffects: 45, badgeEffects: 6, qmkUnderglow: true});
 assert.deepEqual(state.zones, {
-  rear: {effect: 7, speed: 110, brightness: 180, hue: 190, saturation: 255},
+  rear: {effect: 19, speed: 110, brightness: 180, hue: 190, saturation: 255},
   front: {effect: 1, speed: 100, brightness: 140, hue: 190, saturation: 230},
   badge: {effect: 1, speed: 100, brightness: 160, hue: 200, saturation: 255},
 });
@@ -39,7 +39,7 @@ store.dispatch(updateLightingZone(keyboard, 'rear', {hue: 10, saturation: 20}));
 store.dispatch(updateLightingZone(keyboard, 'front', {effect: 44}));
 store.dispatch(updateLightingZone(keyboard, 'badge', {effect: 0}));
 state = getToffeeLighting(store.getState());
-assert.deepEqual(state.zones!.rear, {effect: 7, speed: 110, brightness: 61, hue: 10, saturation: 20});
+assert.deepEqual(state.zones!.rear, {effect: 19, speed: 110, brightness: 61, hue: 10, saturation: 20});
 const api = toffeeLightingApi(keyboard);
 assert.deepEqual(await api.getLightingState(), state.zones!.rear);
 assert.deepEqual(await api.getFrontState(), {...state.zones!.front, effect: 44});
