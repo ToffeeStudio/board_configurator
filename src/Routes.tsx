@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { isElectron } from './utils/running-context';
 import { getLoadProgress } from './store/keymapSlice';
-import { getConnectedDevices, getSelectedKeyboardAPI, getSupportedIds, setForceAuthorize } from './store/devicesSlice';
+import { getConnectedDevices, getSelectedConnectedDevice, getSelectedKeyboardAPI, getSupportedIds, setForceAuthorize } from './store/devicesSlice';
 import {UnconnectedGlobalMenu} from './components/menus/global';
 import {Route, useLocation} from 'wouter';
 import {DEBUG_ENABLED, MEASUREMENT_PATH, KEY_TESTER_PATH} from './config/debug';
@@ -25,7 +25,8 @@ import {reloadConnectedDevices} from './store/devicesThunks';
 import {ConnectEmulatedBoardButton} from './components/toffee_studio/emulated-board';
 import {HaloAmbient} from './components/toffee_studio/halo/halo-ambient';
 import {HaloHeader} from './components/toffee_studio/halo/halo-header';
-import {resetToffeeLighting} from './store/toffeeLightingSlice';
+import {MODULE_FILTER} from './utils/toffee_studio/module-via';
+import {getToffeeLighting, loadToffeeLighting, resetToffeeLighting} from './store/toffeeLightingSlice';
 import {FrontCanvas} from './components/toffee_studio/halo/front-canvas';
 import styled from 'styled-components';
 import {menuLift} from './components/toffee_studio/halo/halo-style';
@@ -126,12 +127,19 @@ export default () => {
   const loadProgress = useAppSelector(getLoadProgress);
   const showLoader = (!selectedDefinition || loadProgress !== 1) && !debugRoute;
 
-  // A new board starts with no lighting state; the Lighting page reads it when it opens.
+  // Wait for VIA initialization before requesting the Module edition and lighting.
   const dispatch = useAppDispatch();
   const keyboard = useAppSelector(getSelectedKeyboardAPI);
   useEffect(() => {
     dispatch(resetToffeeLighting());
   }, [keyboard, dispatch]);
+  const connected = useAppSelector(getSelectedConnectedDevice);
+  const lightingStatus = useAppSelector(state => getToffeeLighting(state).status);
+  useEffect(() => {
+    if (location === '/' && keyboard && connected && loadProgress === 1 && lightingStatus === 'idle' &&
+        connected.vendorId === MODULE_FILTER.vendorId && connected.productId === MODULE_FILTER.productId)
+      dispatch(loadToffeeLighting(keyboard));
+  }, [keyboard, connected, dispatch, location, loadProgress, lightingStatus]);
 
   const RouteComponents = useMemo(
     () =>

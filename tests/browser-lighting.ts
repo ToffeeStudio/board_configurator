@@ -212,14 +212,12 @@ const dragSlider = async (name: string, value: number) => {
   assert.ok(Math.abs(actual - value) <= 2, `Pointer drag ${name}: ${actual}, expected near ${value}`);
   return actual;
 };
-// The front gallery previews locally until the choice is confirmed.
+// Selecting any lighting tile applies it immediately.
 const selectOption = async (name: string, label: string) => {
-  if (name === 'Front effect') {
-    await page.getByRole('button', {name: 'Expand gallery'}).click();
-    await page.getByRole('searchbox', {name: 'Search front effects'}).fill(label);
-  }
+  await page.getByRole('button', {name: 'Expand gallery'}).click();
+  await page.getByRole('searchbox').fill(label);
   await page.getByRole('group', {name, exact: true}).getByRole('button', {name: label, exact: true}).click();
-  if (name === 'Front effect') await page.getByRole('button', {name: 'Use effect'}).click();
+  await page.getByRole('button', {name: 'Done', exact: true}).click();
 };
 // The Per-Key LED key is still a searchable select.
 const selectKey = async (label: string) => {

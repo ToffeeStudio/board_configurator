@@ -89,8 +89,8 @@ try {
   assert.equal(await nav('Per-Key LED').isVisible(), false);
   for (const tab of ['Underglow', 'Front Lighting', 'Badge']) await text(tab).waitFor();
   await page.getByRole('button', {name: 'Debug: current budget'}).waitFor();
-  await brightness(180);
-  const firstKey = page.locator('canvas:not([aria-label])').first();
+  await brightness(101);
+  const firstKey = page.locator('canvas:not([aria-label]):not([aria-hidden]):not([data-zone])').first();
   const beforeBudget = await firstKey.boundingBox();
   const previousState = await emulatedState();
   await page.getByRole('button', {name: 'Debug: current budget'}).click();
@@ -102,17 +102,17 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 66);
   // Keep the darker ambient blue independent of the emulated LED values.
   const ambient = await page.evaluate(() =>
-    [...document.querySelectorAll('[data-zone]')].map((blob) => getComputedStyle(blob).backgroundColor));
+    [...document.querySelectorAll('[data-testid=halo-ambient] [data-zone]')].map((blob) => getComputedStyle(blob).backgroundColor));
   assert.equal(await page.getByTestId('halo-ambient').evaluate((el: HTMLElement) =>
     getComputedStyle(el).backgroundColor), 'rgb(5, 3, 8)');
   assert.deepEqual(ambient, ['rgb(59, 92, 135)', 'rgb(59, 92, 135)', 'rgb(59, 92, 135)']);
   // C02 Dolch caps: ice blue faces on the physical Esc and Enter only, and the theme glow.
-  const faces = await page.evaluate(() => [...document.querySelectorAll('canvas:not([aria-label])')]
+  const faces = await page.evaluate(() => [...document.querySelectorAll('canvas:not([aria-label]):not([aria-hidden]):not([data-zone])')]
     .map((canvas) => getComputedStyle(canvas.parentElement!).backgroundImage));
   assert.equal(faces.filter((face) => face.includes('rgb(153, 180, 202)')).length, 2);
   assert.equal(faces.filter((face) => face.includes('rgb(28, 36, 42)')).length, faces.length - 2);
   assert.equal(await page.evaluate(() =>
-    getComputedStyle(document.querySelector('canvas:not([aria-label])')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
+    getComputedStyle(document.querySelector('canvas:not([aria-label]):not([aria-hidden]):not([data-zone])')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
   check('Lighting page shows the board (66 Dolch keys, ice blue Esc and Enter, theme glow) and reads the emulated underglow; the background stays ice blue; developer tools are collapsed and the power button remains visible; URL keeps ?debug=1');
 
   const rear = page.locator('canvas[aria-label="Underglow preview"]');
@@ -129,10 +129,15 @@ try {
   assert.notDeepEqual(await spill(), initial);
   check('Soft spill wraps all four edges, animates and stays outside the keys');
 
-  const effect = page.getByRole('combobox', {name: 'Underglow effect'});
-  assert.deepEqual(await effect.locator('option').allTextContents(), QMK_UNDERGLOW.map(e => e.label));
-  for (const {mode, value} of QMK_UNDERGLOW) {
-    await effect.selectOption(String(value));
+  const button = (name: string) => page.getByRole('button', {name, exact: true});
+  const selectRear = async (label: string) => {
+    await button('Expand gallery').click();
+    await page.getByRole('searchbox').fill(label);
+    await button(label).click();
+    await button('Done').click();
+  };
+  for (const {mode, value, label} of QMK_UNDERGLOW) {
+    await selectRear(label);
     await page.waitForFunction(id => JSON.parse(sessionStorage.getItem('toffee-emulated-board')!).rear[0] === id, value);
     if (mode === 0) assert.ok((await spill()).every(pixel => pixel[3] === 0));
     if (mode === 1) {
@@ -141,12 +146,10 @@ try {
       assert.deepEqual(solid[0], solid[1]);
     }
     assert.equal(await page.locator('[aria-label="Underglow speed"]').count(), Number(mode !== 0));
-    assert.equal(await page.locator('[aria-label="Underglow colour"]').count(), Number(mode !== 0 && mode !== 35));
+    assert.equal(await page.locator('[aria-label="Underglow colour"]').count(), Number(mode !== 0 && mode !== 35 && (mode < 6 || mode > 14)));
   }
-  check('All 43 VIA entries in order, effect writes and stock speed/colour visibility');
-
-  const button = (name: string) => page.getByRole('button', {name, exact: true});
-  await effect.selectOption(String(QMK_UNDERGLOW[9].value));
+  check('All 43 VIA entries apply immediately with the expected speed and colour controls');
+  await selectRear(QMK_UNDERGLOW[9].label);
   const beforeSwitch = await rear.boundingBox();
   const beforeFrame = await spill();
   await button('Front Lighting').click();
@@ -164,7 +167,7 @@ try {
   await button('Cycle Left–Right').click();
   assert.equal(await button('Expand gallery').count(), 1);
   assert.equal(await page.getByRole('searchbox').count(), 0);
-  assert.equal(await button('Cancel preview').count(), 1);
+  assert.equal(await button('Cancel preview').count(), 0);
   const first = await Promise.all([frame(board), frame(cycle), frame(solid)]);
   await page.waitForTimeout(300);
   assert.notDeepEqual(await frame(board), first[0]);
@@ -184,8 +187,8 @@ try {
   await button('Play thumbnails').click();
   await page.waitForTimeout(250);
   assert.notDeepEqual(await frame(cycle), frozen[1]);
-  assert.deepEqual(await emulatedState(), original);
-  check('Compact selection stays local. The keyboard keeps playing while thumbnails start still, play and pause independently across both views');
+  assert.deepEqual(await emulatedState(), {...original, front: [4, ...original.front.slice(1)]});
+  check('Compact selection applies immediately. The keyboard keeps playing while thumbnails start still, play and pause independently across both views');
 
   const panel = page.locator('section[aria-label="Front Lighting settings"]');
   const family = page.getByRole('combobox', {name: 'Effect family'});
@@ -207,17 +210,13 @@ try {
   await button('Typing Heatmap').click();
   await text('Sample keystrokes').waitFor();
   await page.getByRole('searchbox').fill('no such effect');
-  assert.ok(await button('Use effect').isDisabled());
+  assert.equal(await button('Use effect').count(), 0);
   await button('Clear filters').click();
   await page.keyboard.press('Escape');
-  assert.equal(await button('Solid').getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(await emulatedState(), original);
-  check('The gallery pages through all 45 effects once, filters and cancels without changing the emulated board');
-
+  assert.equal(await button('Typing Heatmap').getAttribute('aria-pressed'), 'true');
+  assert.equal((await emulatedState()).front[0], 31);
+  check('The gallery covers all 45 effects and keeps the applied selection after Escape');
   await button('Cycle Left–Right').click();
-  assert.equal(await button('Use effect').evaluate((el: HTMLElement) =>
-    getComputedStyle(el).backgroundColor), 'rgb(189, 226, 255)');
-  await button('Use effect').click();
   await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('toffee-emulated-board')!).front[0] === 4);
   assert.deepEqual(await emulatedState(), {...original, front: [4, ...original.front.slice(1)]});
   const originalCanvas = await board.elementHandle();
@@ -240,10 +239,10 @@ try {
   await button('Expand gallery').click();
   assert.equal(await panel.evaluate((el: HTMLElement) => el.getAnimations().length), 0);
   assert.equal(await panel.locator('[inert]').count(), 0);
-  await button('Cancel').click();
+  await button('Done').click();
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await button('Underglow').click();
-  check('Compact Use effect changes only the front effect. The main preview runs even with reduced motion, thumbnails start paused and the board keeps playing across zones');
+  check('Compact selection changes only the front effect. The main preview runs even with reduced motion, thumbnails start paused and the board keeps playing across zones');
 
   const beforeDebug = await emulatedState();
   for (const viewport of [{width: 1440, height: 900}, {width: 1366, height: 768}, {width: 1280, height: 720}]) {
@@ -268,7 +267,7 @@ try {
   await text('Emulated board · no hardware').waitFor();
   await brightness(61);
   assert.equal((await emulatedState()).rear[2], 61);
-  assert.equal(await effect.inputValue(), String(QMK_UNDERGLOW[9].value));
+  assert.equal(await button(QMK_UNDERGLOW[9].label).getAttribute('aria-pressed'), 'true');
   assert.equal(new URL(page.url()).searchParams.get('debug'), '1');
   check('A lighting change reaches the emulated board, and a reload reconnects it with the change kept');
 

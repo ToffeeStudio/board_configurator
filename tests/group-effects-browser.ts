@@ -25,12 +25,10 @@ const effects = (group:string)=>page.getByRole('group',{name:group+' effect'});
 const button = (name:string)=>page.getByRole('button',{name,exact:true});
 const choose = async (group:string,label:string)=>{
   await tab(group);
-  if (group === 'Front') {
-    await button('Expand gallery').click();
-    await page.getByRole('searchbox',{name:'Search front effects'}).fill(label);
-  }
+  await button('Expand gallery').click();
+  await page.getByRole('searchbox',{name:'Search '+group.toLowerCase()+' effects'}).fill(label);
   await effects(group).getByRole('button',{name:label,exact:true}).click();
-  if (group === 'Front') await button('Use effect').click();
+  await button('Done').click();
 };
 try {
   await page.route('https://**/*',(route:any)=>route.abort());
@@ -52,36 +50,24 @@ try {
   await tab('Front');
   await button('Solid').waitFor();
   assert.equal(await saveNote.count(),0);
-  const saved = await snapshot();
   await button('Cycle Left–Right').click();
-  assert.equal(await button('Cycle Left–Right').getAttribute('aria-pressed'),'true');
   assert.equal(await page.getByRole('searchbox').count(),0);
-  await button('Preview next effect').click();
-  assert.equal(await button('Typing Heatmap').getAttribute('aria-pressed'),'true');
-  await button('Preview previous effect').click();
-  assert.equal(await button('Cycle Left–Right').getAttribute('aria-pressed'),'true');
-  await button('Cancel preview').click();
-  assert.equal(await button('Solid').getAttribute('aria-pressed'),'true');
-  assert.deepEqual(await snapshot(),saved);
-  check('Compact icons and arrows stay compact and local. Cancel returns to the original effect without a packet');
-  await button('Expand gallery').click();
-  await button('Cycle Left–Right').click();
-  await button('Next page').click();
-  await page.getByRole('combobox',{name:'Effect family'}).selectOption('Reactive');
-  await button('Typing Heatmap').click();
-  await button('Cancel').click();
-  await button('Preview next effect').click();
-  assert.equal(await page.getByRole('searchbox').count(),0);
-  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>(window as any).groupFixture.front[0]===4);
+  await button('Next effect').click();
+  await page.waitForFunction(()=>(window as any).groupFixture.front[0]===31);
+  await button('Previous effect').click();
+  await page.waitForFunction(()=>(window as any).groupFixture.front[0]===4);
   await button('Expand gallery').click();
   await button('Breathing').click();
+  await page.waitForFunction(()=>(window as any).groupFixture.front[0]===2);
+  await page.keyboard.press('Escape');
   await tab('Badge');
   assert.equal(await saveNote.count(),0);
-  check('With Debug off no lighting zone shows the firmware save note');
   await tab('Front');
-  assert.equal(await button('Solid').getAttribute('aria-pressed'),'true');
-  assert.deepEqual(await snapshot(),saved);
-  check('Browsing, cancelling, Escape and zone changes send no HID packets and discard the draft');
+  assert.equal(await button('Breathing').getAttribute('aria-pressed'),'true');
+  assert.equal(await button('Use effect').count(),0);
+  const saved = await snapshot();
+  check('Tiles, arrows and gallery apply immediately. Escape and tab changes keep the selection');
   for (const option of FRONT_EFFECTS) {
     await choose('Front',option.label);
     await page.waitForFunction(value=>(window as any).groupFixture.front[0]===value,option.value);
@@ -130,7 +116,10 @@ try {
   check('Reloaded controls recover animation/speed/brightness from firmware state');
   await page.screenshot({path:screenshotPath,fullPage:true});
   await page.evaluate(()=>{(window as any).groupFixture.reject=true;});
-  await choose('Front','Solid');
+  await tab('Front');
+  await button('Expand gallery').click();
+  await page.getByRole('searchbox').fill('Solid');
+  await effects('Front').getByRole('button',{name:'Solid',exact:true}).click();
   await page.getByRole('alert').filter({hasText:'status 0xef'}).waitFor();
   await page.evaluate(()=>{(window as any).groupFixture.reject=false;});
   await page.getByRole('button',{name:'Retry',exact:true}).click();

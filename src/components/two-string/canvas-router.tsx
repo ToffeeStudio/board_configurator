@@ -24,6 +24,8 @@ import {
   CSSVarObject,
 } from 'src/utils/keyboard-rendering';
 import styled from 'styled-components';
+import {getToffeeLighting} from 'src/store/toffeeLightingSlice';
+import {BadgePreview} from '../toffee_studio/halo/badge-preview';
 import {UnderglowPreview} from '../toffee_studio/halo/underglow-preview';
 import {tabLift} from '../toffee_studio/halo/halo-style';
 import {useLocation} from 'wouter';
@@ -64,13 +66,19 @@ const KeyboardBG = styled.div<{
   opacity: ${(props) => (props.$visible ? 1 : 0)};
 `;
 
-const FixedScreenOverlay = styled.div<{$lighting: boolean}>`
+const caseTint = {
+  blue: 'hue-rotate(-45deg) saturate(.393) brightness(1.09) contrast(1.135)',
+  white: 'grayscale(1) brightness(1.52) contrast(1.045)',
+  black: 'grayscale(.94) brightness(.53) contrast(1.15)',
+  neutral: 'grayscale(1)',
+};
+const CaseOverlay = styled.div<{$lighting: boolean; $edition: keyof typeof caseTint}>`
   position: absolute;
   z-index: 10;
   mix-blend-mode: screen;
   pointer-events: none;
   /* Tint only the case art. The separate LED overlay keeps its own colours. */
-  filter: hue-rotate(-45deg) saturate(0.393) brightness(1.09) contrast(1.135);
+  filter: ${props => caseTint[props.$edition]};
   background-image: url(${KeyboardCaseImg});
   background-size: 100% 100%;
   background-position: center;
@@ -128,6 +136,7 @@ export const CanvasRouter = () => {
   const body = useRef(document.body);
   const containerRef = useRef<HTMLDivElement>(null);
   const lighting = path === LIGHTING_PATH;
+  const edition = useAppSelector(state => getToffeeLighting(state).capabilities?.edition);
   const loadProgress = useAppSelector(getLoadProgress);
   const dispatch = useAppDispatch();
   
@@ -287,7 +296,8 @@ export const CanvasRouter = () => {
             {lighting && layoutStats && !hideTerrainBG && (
               <UnderglowPreview scale={layoutStats.ratio / 0.95} />
             )}
-            <FixedScreenOverlay $lighting={lighting} style={overlayStyle} key={path} />
+            <CaseOverlay $lighting={lighting} $edition={edition ?? 'neutral'} data-edition={edition ?? 'neutral'} style={overlayStyle} key={path} />
+            {isBoardPage(path) && <BadgePreview style={overlayStyle} lighting={lighting} />}
             
             <KeyboardGroup
               containerDimensions={absoluteRect}

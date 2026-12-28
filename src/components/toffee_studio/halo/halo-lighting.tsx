@@ -11,13 +11,13 @@ import {
 } from 'src/store/toffeeLightingSlice';
 import {DEBUG_ENABLED} from 'src/config/debug';
 import type {KeyboardAPI} from 'src/utils/keyboard-api';
-import {BADGE_EFFECTS, REAR_EFFECTS, QMK_UNDERGLOW} from 'src/utils/toffee_studio/lighting-effects';
+import {REAR_EFFECTS} from 'src/utils/toffee_studio/lighting-effects';
 import {themeColour} from 'src/utils/color-math';
 import {useFrontBoard} from './use-front-preview';
-import {FrontEffectsTray} from './front-effects-tray';
+import {EffectsTray} from './effects-tray';
 import {FrontLedMenu} from '../front-led-menu';
 import {colourName, HueSatPicker} from './hue-sat-picker';
-import {eyebrow, focusRing, glass, glowEdge, HALO, lift, pickerLift, tabLift} from './halo-style';
+import {eyebrow, focusRing, glass, glowEdge, HALO, lift, tabLift} from './halo-style';
 
 const TABS: {id: LightingZone; label: string}[] = [
   {id: 'rear', label: 'Underglow'},
@@ -170,50 +170,6 @@ const Eyebrow = styled.span`
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
   }
-`;
-
-const EffectSelect = styled.select`
-  ${focusRing}
-  ${glowEdge}
-  ${pickerLift}
-  width: 100%;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid ${HALO.line};
-  border-radius: 12px;
-  color-scheme: dark;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  &:hover { border-color: ${HALO.accent}; }
-`;
-
-const Chips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-height: 128px;
-  overflow-y: auto;
-  padding: 2px;
-`;
-
-const Chip = styled.button<{$on: boolean}>`
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid ${HALO.tone}33;
-  background: rgba(255, 255, 255, 0.03);
-  color: ${HALO.accent};
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  ${focusRing}
-  &:hover {
-    border-color: ${HALO.tone}66;
-    color: #fff;
-  }
-  ${(props) => props.$on && glowEdge}
 `;
 
 const Range = styled.input`
@@ -452,11 +408,9 @@ function useGalleryLift() {
 type ZoneProps = {
   keyboard: KeyboardAPI;
   zone: LightingZone;
-  draft: number | null;
-  setDraft: (value: number | null) => void;
 };
 
-function ZoneControls({keyboard, zone, draft, setDraft}: ZoneProps) {
+function ZoneControls({keyboard, zone}: ZoneProps) {
   const dispatch = useAppDispatch();
   const {capabilities, zones} = useAppSelector(getToffeeLighting);
   const {expanded, panel, toggleGallery} = useGalleryLift();
@@ -475,42 +429,16 @@ function ZoneControls({keyboard, zone, draft, setDraft}: ZoneProps) {
   // Stock qmk_rgblight showIf rules. An old saved Module effect stays active
   // until the user chooses a new one. Reading a board never rewrites it.
   const showSpeed = animated && !(qmk && mode === 0);
-  const showColour = !(qmk && (mode === 0 || mode === 35));
-  const effects = zone === 'rear' ? REAR_EFFECTS : BADGE_EFFECTS;
+  const showColour = !(qmk && (mode === 0 || mode >= 6 && mode <= 14 || mode === 35) ||
+    zone === 'badge' && state.effect === 3 || zone === 'front' && [3, 4, 5, 8, 16, 17, 18, 19, 20, 21, 22].includes(state.effect));
   const update = (change: Parameters<typeof updateLightingZone>[2]) =>
     dispatch(updateLightingZone(keyboard, zone, change));
   return (
     <Bar ref={panel} aria-label={`${TABS.find((item) => item.id === zone)!.label} settings`}>
       <Column $grow={expanded ? '1 1 100%' : '2 1 340px'}>
-        {zone === 'front' ? (
-          <FrontEffectsTray draft={draft} setDraft={setDraft} state={state} count={capabilities!.frontEffects} expanded={expanded}
+        {animated ? (
+          <EffectsTray zone={zone} state={state} capabilities={capabilities!} expanded={expanded}
             setExpanded={toggleGallery} apply={effect => update({effect})} />
-        ) : qmk ? (
-          <>
-            <Eyebrow as="label" htmlFor="rear-effect">Underglow effect</Eyebrow>
-            <EffectSelect id="rear-effect" value={state.effect}
-              onChange={event => update({effect: Number(event.target.value)})}>
-              {mode < 0 && <option hidden disabled value={state.effect}>{REAR_EFFECTS[state.effect].label} (saved)</option>}
-              {QMK_UNDERGLOW.map(({label, value}) => <option key={value} value={value}>{label}</option>)}
-            </EffectSelect>
-          </>
-        ) : animated ? (
-          <>
-            <Eyebrow>{name} effect<output>{effects[state.effect].label}</output></Eyebrow>
-            <Chips role="group" aria-label={`${name} effect`}>
-              {effects.map((effect) => (
-                <Chip
-                  key={effect.value}
-                  type="button"
-                  $on={effect.value === state.effect}
-                  aria-pressed={effect.value === state.effect}
-                  onClick={() => update({effect: effect.value})}
-                >
-                  {effect.label}
-                </Chip>
-              ))}
-            </Chips>
-          </>
         ) : (
           <label style={{display: 'flex', alignItems: 'center', gap: 10, fontSize: 15}}>
             <input
@@ -556,11 +484,7 @@ export function HaloLightingControls() {
   const dispatch = useAppDispatch();
   const keyboard = useAppSelector(getSelectedKeyboardAPI);
   const {tab, status, error, zones} = useAppSelector(getToffeeLighting);
-  const [draft, setDraft] = useState<number | null>(null);
-  useFrontBoard(zones?.front, tab === 'front' ? draft : null);
-  useLayoutEffect(() => {
-    if (tab !== 'front' || status !== 'ready') setDraft(null);
-  }, [tab, status]);
+  useFrontBoard(zones?.front);
 
   // Per-key trims can change the power available for underglow.
   const perKey = tab === 'per-key';
@@ -586,5 +510,5 @@ export function HaloLightingControls() {
     );
   }
   if (status !== 'ready') return <Bar><Message>Loading lighting…</Message></Bar>;
-  return <ZoneControls key={tab} keyboard={keyboard} zone={tab} draft={draft} setDraft={setDraft} />;
+  return <ZoneControls key={tab} keyboard={keyboard} zone={tab} />;
 }
