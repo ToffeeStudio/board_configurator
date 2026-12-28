@@ -17,8 +17,7 @@ jobs:
 
       - name: Use Bun
         uses: oven-sh/setup-bun@v1
-      - name: bun install, and start
+      - name: Install dependencies and build
         run: |
-          bun install
-          bun run refresh-kbs
+          bun install --frozen-lockfile
           bun run build

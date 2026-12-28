@@ -6,7 +6,6 @@
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx}\"",
     "lint": "prettier --check \"src/**/*.{js,jsx,ts,tsx}\"",
     "refresh-kbs": "bun uninstall --force via-keyboards && bun install --force github:the-via/keyboards",
-    "build:azure": "bun run refresh-kbs && bun run build",
     "preview": "vite preview",
     "build:kbs": "via-keyboards public/definitions",
     "find-deadcode": "ts-prune"
