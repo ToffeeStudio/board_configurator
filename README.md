@@ -41,10 +41,14 @@ for a normal update or to recover an interrupted one.
 
 ## Module editions
 
-On connection, the configurator reads the case ID and shows the corresponding
-stone. White uses Natural Crystal, blue uses Grey Cat’s Eye and black uses
-Black Glass. The ID describes the case, so aftermarket or customised stone
-swaps are invisible to the app.
+The configurator reads the case ID and previews the default keycaps and badge.
+It cannot detect custom keycap or stone swaps.
+
+| Edition | Keycaps | Esc and Enter | Badge |
+| --- | --- | --- | --- |
+| Blue | White with blue legends | Ice blue with white legends | Grey Cat’s Eye |
+| White | White with black legends | Black with white legends | Natural Crystal |
+| Black | Charcoal with darker modifiers and white legends | Ice blue with white legends | Black Glass |
 
 The updater matches each power profile to the connected edition. A board
 already in BOOTSEL, an earlier build without an ID or a return from the

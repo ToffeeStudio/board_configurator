@@ -1,6 +1,7 @@
-// C02 Dolch Doubleshot · Archivo keycaps for the 2D board (Ethan, 2 Nov). Colours and legends come
-// from AUTORESEARCH/18-10-2026 Keycap Mockup Variations/tools/build_keycaps.py, variant 02.
-export type KeycapLook = {top: string; skirt: string; legend: string};
+import type {Edition} from './edition';
+
+// The original C02 theme is still used for keyboards with no reported edition.
+export type KeycapLook = {top: string; skirt: string; legend: string; lightFace?: boolean};
 
 export const DOLCH: Record<'base' | 'accent', KeycapLook> = {
   base: {
@@ -15,11 +16,51 @@ export const DOLCH: Record<'base' | 'accent', KeycapLook> = {
   },
 };
 
-// The ice blue doubleshots sit on the physical Esc and Enter keys (Module matrix row,col),
-// whatever those keys are mapped to.
-const ACCENT_KEYS = ['0,0', '4,6'];
-export const dolchLook = (key: {row: number; col: number}) =>
-  ACCENT_KEYS.includes(`${key.row},${key.col}`) ? DOLCH.accent : DOLCH.base;
+const WHITE: KeycapLook = {
+  top: 'linear-gradient(165deg, #fcfdfd, #e6eaef)',
+  skirt: 'linear-gradient(90deg, #adb9c3, #c8d1d7 10%, #a8b1b9 22%, #9ca6af 80%, #848f9c 99%)',
+  legend: '#151c24',
+  lightFace: true,
+};
+const FROST = {...WHITE, legend: '#507999'};
+const ICE: KeycapLook = {
+  top: 'linear-gradient(168deg, #a3c1d7, #7d9fb9)',
+  skirt: 'linear-gradient(95deg, #a9c8de, #7498b4 18%, #698ca8 85%, #527390)',
+  legend: '#ffffff',
+};
+const BLACK: KeycapLook = {
+  top: 'linear-gradient(170deg, #353940, #23272d)',
+  skirt: 'linear-gradient(90deg, #282e36, #13171b 12%, #0a0c11 88%, #02060b)',
+  legend: '#ffffff',
+};
+const CHARCOAL: KeycapLook = {
+  top: 'linear-gradient(165deg, #4b535d, #343d47)',
+  skirt: 'linear-gradient(95deg, #47505b, #2c343d 14%, #202832 85%, #0c1015)',
+  legend: '#ffffff',
+};
+const MODIFIER: KeycapLook = {
+  top: 'linear-gradient(165deg, #252d36, #151c24)',
+  skirt: DOLCH.base.skirt,
+  legend: '#ffffff',
+};
+
+// Colour follows the physical switch, even on a remapped layer.
+const ACCENT_KEYS = new Set(['0,0', '4,6']); // Esc, Enter
+const DARK_KEYS = new Set([
+  '1,6', '2,0', '2,7', '4,0', '4,7', '6,7', // Backspace, Tab, Del, Caps, PgUp, PgDn
+  '6,0', '7,0', '6,6', // Shift positions
+  '8,0', '8,1', '8,2', '8,4', '8,5', // Bottom modifiers
+]);
+
+export function keycapLook(key: {row: number; col: number}, edition: Edition | undefined): KeycapLook {
+  const position = `${key.row},${key.col}`;
+  const accent = ACCENT_KEYS.has(position);
+  if (!edition) return accent ? DOLCH.accent : DOLCH.base;
+  if (accent) return edition === 'white' ? BLACK : ICE;
+  if (edition === 'blue') return FROST;
+  if (edition === 'white') return WHITE;
+  return DARK_KEYS.has(position) ? MODIFIER : CHARCOAL;
+}
 
 // The render's legends for these keycodes. Every other keycode keeps its usual name.
 const LEGENDS: Record<string, string> = {

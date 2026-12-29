@@ -182,7 +182,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     skipFontCheck,
     idx,
   } = props;
-  // Keys without a Dolch look (VIA's per-key colour painter) are drawn in their colour pair.
+  // VIA's per-key colour painter supplies its own colour pair.
   const look = props.look ?? {
     top: color.c,
     skirt: getDarkenedColor(color.c, 0.8),
@@ -236,7 +236,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     return () => {
       document.fonts.removeEventListener('loadingdone', redraw);
     };
-  }, []);
+  }, [redraw]);
 
   // Set Z to half the total height so that keycaps are at the same level since the center
   // is in the middle and each row has a different height
@@ -389,7 +389,6 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
               : '',
             background: look.skirt,
             transform: `perspective(100px) translateZ(${keycapZ}px)`,
-            borderRadius: 2,
             width:
               textureWidth * CSSVarObject.keyXPos - CSSVarObject.keyXSpacing,
             height:
@@ -406,9 +405,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
           ) : null}
           <CanvasContainer
             style={{
-              borderRadius: 2,
               background: look.top,
-              boxShadow: 'inset 0 0 0 0.5px rgb(255 255 255 / 5%)',
               height: '100%',
             }}
           >
@@ -432,6 +429,20 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
 const GlowContainer = styled.div<{$selected: boolean}>`
   box-sizing: border-box;
   padding: 3px 6px 9px 6px;
+  border-radius: 2px;
+  ${CanvasContainer} {
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 5%);
+  }
+  [data-keycap-edition] & {
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 #fff5, inset 0 -3px 4px #07142c47,
+      0 0 0 0.65px #ffffff40, 0 2px 3px #0806108c;
+    ${CanvasContainer} {
+      border-radius: 2.6px;
+      box-shadow: inset 0 1px 0 #ffffff40, 0 2px 5px #0d162827;
+    }
+  }
   transition: transform 0.2s ease-out;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%),
     inset 0 -5px 6px -2px color-mix(in srgb, var(--key-glow) 45%, transparent),

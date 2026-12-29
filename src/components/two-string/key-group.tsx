@@ -4,6 +4,7 @@ import {getBasicKeyToByte} from 'src/store/definitionsSlice';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKey} from 'src/store/keymapSlice';
 import {getExpressions} from 'src/store/macrosSlice';
+import {getToffeeLighting} from 'src/store/toffeeLightingSlice';
 import {getSelectedTheme} from 'src/store/settingsSlice';
 import {KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
 import {getRGB, themeColour} from 'src/utils/color-math';
@@ -12,7 +13,7 @@ import {
   CSSVarObject,
   getComboKeyProps,
 } from 'src/utils/keyboard-rendering';
-import {dolchLabel, dolchLook} from 'src/utils/toffee_studio/dolch-keycaps';
+import {dolchLabel, keycapLook} from 'src/utils/toffee_studio/dolch-keycaps';
 import {useSkipFontCheck} from 'src/utils/use-skip-font-check';
 import styled from 'styled-components';
 import {Color} from 'three';
@@ -51,6 +52,7 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
   const frontCanvas = useContext(FrontCanvas);
   const dispatch = useAppDispatch();
   const selectedKey = useAppSelector(getSelectedKey);
+  const edition = useAppSelector(state => getToffeeLighting(state).capabilities?.edition);
   const selectedTheme = useAppSelector(getSelectedTheme);
   const macroExpressions = useAppSelector(getExpressions);
   const skipFontCheck = useSkipFontCheck();
@@ -91,13 +93,14 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
             skipFontCheck,
           )}
           // VIA's per-key colour painter keeps its painted colours.
-          look={props.keyColors ? undefined : dolchLook(k)}
+          look={props.keyColors ? undefined : keycapLook(k, edition)}
         />
       );
     });
   }, [
     keys,
     selectedKeyIndex,
+    edition,
     labels,
     props.pressedKeys,
     props.selectable,
@@ -107,6 +110,7 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
   ]);
   return (
     <KeyGroupContainer
+      data-keycap-edition={props.keyColors ? undefined : edition}
       height={height}
       width={width}
       style={
