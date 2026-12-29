@@ -53,6 +53,28 @@ try {
   assert.equal(await text('Connect emulated board').count(), 0);
   assert.equal(await navCount(), 0);
   assert.equal(await text('Firmware Update').count(), 1);
+  assert.equal((await physicalCalls()).requestDevice, 0);
+  await page.evaluate(() => {
+    const filters: HIDDeviceFilter[][] = [];
+    (window as any).pickerFilters = filters;
+    Object.assign(navigator.hid, {
+      requestDevice: async (options: HIDDeviceRequestOptions) => {
+        filters.push(options.filters);
+        return filters.length === 1 ? [{vendorId: 0xffff, productId: 0x1234}] : [];
+      },
+    });
+  });
+  const connect = text('Connect Keyboard');
+  const warning = page.getByRole('alert').filter({hasText: "This keyboard isn't supported. Please connect a Toffee Studio device."});
+  const buttonBounds = await connect.boundingBox();
+  await connect.click();
+  await warning.waitFor();
+  assert.deepEqual(await connect.boundingBox(), buttonBounds);
+  await connect.click();
+  await warning.waitFor({state: 'detached'});
+  const filter = [{usagePage: 0xff60, usage: 0x61}];
+  assert.deepEqual(await page.evaluate(() => (window as any).pickerFilters), [filter, filter]);
+  check('The picker stays open to other keyboards. Unsupported selection shows a notice and cancelling a retry clears it');
   await page.goto(new URL('/', base).href);
   await text('Connect Keyboard').waitFor();
   assert.equal(await text('Connect emulated board').count(), 0);

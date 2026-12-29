@@ -22,6 +22,8 @@ import {useAppSelector, useAppDispatch} from './store/hooks';
 import {getRenderMode} from './store/settingsSlice';
 import {getSelectedDefinition} from './store/definitionsSlice';
 import {reloadConnectedDevices} from './store/devicesThunks';
+import {HID} from './utils/usb-hid';
+import {isSupportedDevice} from './utils/hid-keyboards';
 import {ConnectEmulatedBoardButton} from './components/toffee_studio/emulated-board';
 import {HaloAmbient} from './components/toffee_studio/halo/halo-ambient';
 import {HaloHeader} from './components/toffee_studio/halo/halo-header';
@@ -71,6 +73,27 @@ const LoaderPane = styled(CenterPane)`
   backdrop-filter: blur(5px);
 `;
 
+const ConnectActions = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: inherit;
+
+  [role="alert"] {
+    ${menuLift}
+    position: absolute;
+    top: 100%;
+    width: min(310px, 90vw);
+    margin: 16px 0 0;
+    color: #ffa9b7;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+  }
+`;
+
 const Loader: React.FC = () => {
   const dispatch = useAppDispatch();
   const selectedDefinition = useAppSelector(getSelectedDefinition);
@@ -80,6 +103,24 @@ const Loader: React.FC = () => {
   const noSupportedIds = !Object.values(supportedIds).length;
   const noConnectedDevices = !Object.values(connectedDevices).length;
   const [showButton, setShowButton] = useState<boolean>(false);
+  const [unsupported, setUnsupported] = useState(false);
+
+  async function connectKeyboard() {
+    setUnsupported(false);
+    // Check the actual choice before scanning all previously paired keyboards.
+    const device = await HID.requestDevice().catch(error => {
+      if (error.name !== 'NotFoundError' && error.name !== 'AbortError') {
+        console.error('Could not open the keyboard picker', error);
+      }
+    });
+    if (!device) return;
+    if (!isSupportedDevice(device, supportedIds)) {
+      setUnsupported(true);
+      return;
+    }
+    dispatch(setForceAuthorize(false));
+    dispatch(reloadConnectedDevices());
+  }
 
   useEffect(preloadBoard, []);
 
@@ -97,17 +138,21 @@ const Loader: React.FC = () => {
       {(showButton || noConnectedDevices) && !noSupportedIds && !isElectron ? (
         <>
           <GlowCircularLoader size='120px' thickness='2px' sx={{ marginBottom: '20px' }} />
-          <GlowButton
-            onClick={() => {
-              dispatch(setForceAuthorize(true));
-              dispatch(reloadConnectedDevices());
-            }}
-            sx={{ fontSize: '1rem', minWidth: '180px', fontWeight: 500 }}
-          >
-            Connect Keyboard
-            <FontAwesomeIcon style={{ marginLeft: '10px' }} icon={faPlus} />
-          </GlowButton>
-          {DEBUG_ENABLED && <ConnectEmulatedBoardButton />}
+          <ConnectActions>
+            <GlowButton
+              onClick={connectKeyboard}
+              sx={{ fontSize: '1rem', minWidth: '180px', fontWeight: 500 }}
+            >
+              Connect Keyboard
+              <FontAwesomeIcon style={{ marginLeft: '10px' }} icon={faPlus} />
+            </GlowButton>
+            {DEBUG_ENABLED && <ConnectEmulatedBoardButton />}
+            {unsupported && (
+              <p role="alert">
+                This keyboard isn't supported. <br />Please connect a Toffee Studio device.
+              </p>
+            )}
+          </ConnectActions>
         </>
        ) : (
          <LoadingText isSearching={!selectedDefinition} />

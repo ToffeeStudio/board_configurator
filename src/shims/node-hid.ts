@@ -66,18 +66,15 @@ const ExtendedHID = {
     }
   },
   devices: async (requestAuthorize = false) => {
-    let devices = await ExtendedHID.getFilteredDevices();
-    // TODO: This is a hack to avoid spamming the requestDevices popup
-    if (devices.length === 0 || requestAuthorize) {
+    if (requestAuthorize) {
       try {
         await ExtendedHID.requestDevice();
       } catch (e) {
         // The request seems to fail when the last authorized device is disconnected.
         return [];
       }
-      devices = await ExtendedHID.getFilteredDevices();
     }
-    return devices.map(tagDevice);
+    return (await ExtendedHID.getFilteredDevices()).map(tagDevice);
   },
   HID: class HID {
     readonly _hidDevice: WebVIADevice;

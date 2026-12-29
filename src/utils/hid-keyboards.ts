@@ -16,17 +16,15 @@ function definitionExists(
   return definition && (definition.v2 || definition.v3);
 }
 
-const idExists = ({productId, vendorId}: Device, vpidMap: VendorProductIdMap) =>
-  vpidMap[getVendorProductId(vendorId, productId)];
+export const isSupportedDevice = (
+  {productId, vendorId}: Pick<Device, 'vendorId' | 'productId'>,
+  vpidMap: VendorProductIdMap,
+) => !!vpidMap[getVendorProductId(vendorId, productId)];
 
 export const getRecognisedDevices = async (
   vpidMap: VendorProductIdMap,
   forceRequest = false,
 ) => {
   const usbDevices = await scanDevices(forceRequest);
-  return usbDevices.filter((device) => {
-    const validVendorProduct = idExists(device, vpidMap);
-    // attempt connection
-    return validVendorProduct && canConnect(device);
-  });
+  return usbDevices.filter(device => isSupportedDevice(device, vpidMap) && canConnect(device));
 };

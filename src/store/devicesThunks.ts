@@ -36,7 +36,6 @@ import {
   getSelectedDevicePath,
   getSupportedIds,
   selectDevice,
-  setForceAuthorize,
   updateConnectedDevices,
   updateSupportedIds,
 } from './devicesSlice';
@@ -262,7 +261,6 @@ export const reloadConnectedDevices =
       dispatch(selectConnectedDevice(firstConnectedDevice));
     } else if (validDevicesArr.length === 0) {
       dispatch(selectDevice(null));
-      dispatch(setForceAuthorize(true));
     }
   };
 
