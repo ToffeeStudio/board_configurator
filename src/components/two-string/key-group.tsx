@@ -62,8 +62,9 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
   const {basicKeyToByte, byteToKey} = useAppSelector(getBasicKeyToByte);
   const macros = useAppSelector((state) => state.macros);
   const {keys, selectedKey: externalSelectedKey} = props;
-  const selectedKeyIndex =
-    externalSelectedKey === undefined ? selectedKey : externalSelectedKey;
+  // Lighting accepts visual hover only. Selection stays on Configure.
+  const preview = frontCanvas && !props.keyColors;
+  const selectedKeyIndex = preview ? null : (externalSelectedKey ?? selectedKey);
   const keysKeys: KeysKeys<React.MouseEvent> = useMemo(() => {
     return getKeysKeys(props, keyColorPalette, dispatch, getPosition);
   }, [
@@ -115,13 +116,13 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
       width={width}
       style={
         {
-          pointerEvents: props.selectable ? 'all' : 'none',
+          pointerEvents: props.selectable || preview ? 'all' : 'none',
           '--key-glow': themeColour(selectedTheme),
         } as React.CSSProperties
       }
     >
       {elems}
-      {frontCanvas && !props.keyColors && (
+      {preview && (
         <canvas
           ref={frontCanvas[1]}
           aria-label="Front lighting preview"

@@ -190,7 +190,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
   };
   const macroData = label && getMacroData(label);
   const [overflowsTexture, setOverflowsTexture] = useState(false);
-  // Hold state for hovered and clicked events
+  const softLift = mode === DisplayMode.Configure && !!props.look && !props.clipPath;
   const [hovered, hover] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -292,7 +292,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
             if (props.onPointerOver) {
               props.onPointerOver(evt, idx);
             }
-            hover(true);
+            if (!softLift) hover(true);
           },
           () => hover(false),
           (evt: React.MouseEvent) => {
@@ -307,6 +307,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     props.onPointerDown,
     props.onPointerOver,
     hover,
+    softLift,
     idx,
     mode,
   ]);
@@ -381,9 +382,10 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
       >
         <GlowContainer
           $selected={selected}
+          data-soft-lift={softLift ? (props.look?.lightFace ? 'light' : 'dark') : undefined}
           style={{
             animation: disabled
-              ? 'initial' // This prevents the hover animation from firing when the keycap can't be interacted with
+              ? 'initial'
               : selected
               ? '.75s infinite alternate select-glow'
               : '',
@@ -409,7 +411,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
               height: '100%',
             }}
           >
-            <canvas ref={canvasRef} style={{}} />
+            <canvas ref={canvasRef} />
           </CanvasContainer>
         </GlowContainer>
         {(macroData || overflowsTexture) && (
@@ -453,8 +455,49 @@ const GlowContainer = styled.div<{$selected: boolean}>`
     0 2px 3px rgb(8 6 16 / 55%);
   animation: ${(p) =>
     p.$selected ? '.75s infinite alternate select-glow' : 'initial'};
-  &:hover {
+  &:not([data-soft-lift]):hover {
     transform: perspective(100px) translateZ(-5px);
     animation: 0.5s 1 forwards select-glow;
+  }
+
+  /* The transparent legend canvas can glow without blurring its glyphs or the face. */
+  @media (hover: hover) {
+    &[data-soft-lift] {
+      position: relative;
+      --ease: cubic-bezier(0.18, 0.78, 0.18, 1);
+      --rim: #c8e9ff;
+      --inner: #87cfff80;
+      --wash: #8ccfff0e;
+      --legend: drop-shadow(0 0 1.5px #e3f6ff) drop-shadow(0 0 4px #82ceff);
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 1px;
+        z-index: 1;
+        border-radius: 4px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 280ms ease-out;
+      }
+      &::before {
+        box-shadow: inset 0 0 0 1.4px var(--rim), 0 0 5px #a2d9ff88, inset 0 0 7px #a2d9ff88;
+      }
+      &::after {
+        background: var(--wash);
+        box-shadow: 0 0 12px 1px #87cfff80, inset 0 0 12px var(--inner);
+      }
+      canvas { transition: filter 280ms ease-out; }
+    }
+    &[data-soft-lift='light'] {
+      --rim: #ecfbff;
+      --inner: #379eff8a;
+      --wash: #64caff17;
+      --legend: brightness(.72) drop-shadow(0 0 1px white) drop-shadow(0 0 3px #76c9ff);
+    }
+    ${KeycapContainer}:hover &[data-soft-lift] {
+      &::before { opacity: 1; transition: opacity 120ms var(--ease); }
+      canvas { filter: var(--legend); transition: filter 180ms var(--ease); }
+      &::after { opacity: 1; transition: opacity 220ms var(--ease); }
+    }
   }
 `;

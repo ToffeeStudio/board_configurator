@@ -68,6 +68,9 @@ try {
   await text('Emulated board · no hardware').waitFor();
   await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 66);
   assert.equal(await text('Connect Keyboard').count(), 0);
+  const caps = page.locator('[data-keycap-edition="blue"] [data-soft-lift]');
+  await caps.first().waitFor();
+  assert.equal(await caps.count(), 66);
   await page.screenshot({path: screenshot});
   check('Emulated board loads the Configure page with the real board graphic (66 keys) and a visible status');
 
@@ -106,14 +109,40 @@ try {
   assert.equal(await page.getByTestId('halo-ambient').evaluate((el: HTMLElement) =>
     getComputedStyle(el).backgroundColor), 'rgb(5, 3, 8)');
   assert.deepEqual(ambient, ['rgb(59, 92, 135)', 'rgb(59, 92, 135)', 'rgb(59, 92, 135)']);
-  // C02 Dolch caps: ice blue faces on the physical Esc and Enter only, and the theme glow.
-  const faces = await page.evaluate(() => [...document.querySelectorAll('canvas:not([aria-label]):not([aria-hidden]):not([data-zone])')]
-    .map((canvas) => getComputedStyle(canvas.parentElement!).backgroundImage));
-  assert.equal(faces.filter((face) => face.includes('rgb(153, 180, 202)')).length, 2);
-  assert.equal(faces.filter((face) => face.includes('rgb(28, 36, 42)')).length, faces.length - 2);
-  assert.equal(await page.evaluate(() =>
-    getComputedStyle(document.querySelector('canvas:not([aria-label]):not([aria-hidden]):not([data-zone])')!).getPropertyValue('--key-glow').trim()), '#bde2ff');
-  check('Lighting page shows the board (66 Dolch keys, ice blue Esc and Enter, theme glow) and reads the emulated underglow; the background stays ice blue; developer tools are collapsed and the power button remains visible; URL keeps ?debug=1');
+  // The emulated board reports Blue. Both board views should use the same set.
+  assert.equal(await caps.count(), 66);
+  const faces: string[] = await caps.locator('canvas').evaluateAll((canvases: HTMLCanvasElement[]) =>
+    canvases.map(canvas => getComputedStyle(canvas.parentElement!).backgroundImage));
+  assert.equal(faces.filter(face => face.includes('rgb(163, 193, 215)')).length, 2);
+  assert.equal(faces.filter(face => face.includes('rgb(252, 253, 253)')).length, 64);
+  assert.equal(await caps.first().evaluate((el: HTMLElement) =>
+    getComputedStyle(el).getPropertyValue('--key-glow').trim()), '#bde2ff');
+  check('Blue edition shows white caps and two ice-blue accents on Lighting');
+
+  // Sample the solid effect from the left rim of the 1 key inwards.
+  const [edge, near, middle, centre] = await page.getByLabel('Front lighting preview')
+    .evaluate((el: HTMLCanvasElement) => {
+      const ctx = el.getContext('2d')!;
+      return [2, 8, 14, 26].map(x => ctx.getImageData(54 + x, 26, 1, 1).data[3]);
+    });
+  assert.ok(edge > near && near > middle && middle > centre && centre > 0);
+  check('Front light diffuses across the key and leaves its centre dim');
+
+  const cap = caps.nth(16);
+  const rest = await cap.boundingBox();
+  await cap.hover();
+  const timing = () => cap.evaluate((el: HTMLElement) => [
+    getComputedStyle(el, '::before').transitionDuration,
+    getComputedStyle(el.querySelector('canvas')!).transitionDuration,
+    getComputedStyle(el, '::after').transitionDuration,
+  ]);
+  assert.deepEqual(await timing(), ['0.12s', '0.18s', '0.22s']);
+  await cap.click();
+  assert.deepEqual(await cap.boundingBox(), rest);
+  await page.mouse.move(1, 1);
+  assert.deepEqual(await timing(), ['0.28s', '0.28s', '0.28s']);
+  assert.deepEqual(await emulatedState(), previousState);
+  check('Soft Lift lights the rim, legend and halo without moving the key or changing the board');
 
   const rear = page.locator('canvas[aria-label="Underglow preview"]');
   const rearCanvas = await rear.elementHandle();
