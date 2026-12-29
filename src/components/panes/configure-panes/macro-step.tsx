@@ -82,7 +82,7 @@ export function StepEditor({step, close, apply}: {
         </div>
       </>}
       {kind === 'Type text' ? <label>Text to type
-        <input value={text} onChange={e => setText(e.target.value)} required />
+        <textarea rows={3} value={text} onChange={e => setText(e.target.value)} required />
         <small>Plain ASCII text. Avoid storing passwords on your keyboard.</small>
       </label> : kind === 'Delay' ? <label>Delay in milliseconds
         <input value={delay} min="0" max="9999" type="number" onChange={e => setDelay(e.target.value)} required />

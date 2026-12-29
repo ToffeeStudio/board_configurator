@@ -2,6 +2,7 @@ import {VIAKey} from '@the-via/reader';
 import {useLocation} from 'wouter';
 import {useMemo} from 'react';
 import {
+  getBasicKeyToByte,
   getSelectedDefinition,
   getSelectedKeyDefinitions,
 } from 'src/store/definitionsSlice';
@@ -29,7 +30,18 @@ export const ConfigureKeyboard = (props: {
   const selected = useAppSelector(getSelectedKeymap);
   const base = useAppSelector(state => getSelectedKeymaps(state)?.[0]);
   const [path] = useLocation();
-  const matrixKeycodes = preview || path === '/toffee-lighting' ? base ?? [] : selected ?? [];
+  const firstMacro = useAppSelector(getBasicKeyToByte).basicKeyToByte._QK_MACRO;
+  const library = useAppSelector(state => state.macros.library);
+  const physical = useMemo(() => {
+    if (!base) return [];
+    const map = base.slice();
+    library.forEach(({displaced}, slot) => {
+      if (displaced?.layer === 0 && map[displaced.key] === firstMacro + slot)
+        map[displaced.key] = displaced.code;
+    });
+    return map;
+  }, [base, library, firstMacro]);
+  const matrixKeycodes = preview ? physical : path === '/toffee-lighting' ? base ?? [] : selected ?? [];
   const keys: (VIAKey & {ei?: number})[] = useAppSelector(
     getSelectedKeyDefinitions,
   );

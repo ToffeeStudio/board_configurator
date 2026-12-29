@@ -54,8 +54,18 @@ export function MacroEditor() {
   const locked = busy || recording || playing !== null;
   const original = bindings[slot][0] ?? null;
   const moved = !sameKey(trigger, original);
+  const sequence = useMemo(() => {
+    // VIA reads adjacent text as one stream, even if it came from two tiles.
+    const raw: Sequence = [];
+    for (const [action, value] of steps.flat()) {
+      const last = raw[raw.length - 1];
+      if (action === A.CharacterStream && last?.[0] === action) last[1] = String(last[1]) + value;
+      else raw.push([action, value]);
+    }
+    return raw;
+  }, [steps]);
   const dirty = moved || name.trim() !== library[slot].name ||
-    JSON.stringify(steps.flat()) !== JSON.stringify(ast[slot]);
+    JSON.stringify(sequence) !== JSON.stringify(ast[slot]);
   const saved = used.includes(slot);
 
   const physicalKey = (key: number) => {
@@ -202,7 +212,7 @@ export function MacroEditor() {
         next[trigger.layer][matrixIndex(trigger)] = first + slot;
       }
     }
-    actions[slot] = remove ? [] : steps.flat();
+    actions[slot] = remove ? [] : sequence;
     info[slot] = remove ? {name: ''} : {name: trimmed, displaced};
     try {
       report('');

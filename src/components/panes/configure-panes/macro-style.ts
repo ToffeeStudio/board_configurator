@@ -6,7 +6,7 @@ export const controls = css`
   font-size: 13px;
   line-height: 1.35;
   *, & { box-sizing: border-box; }
-  button, input, select {
+  button, input, select, textarea {
     ${focusRing}
     font: inherit;
     font-weight: 500;
@@ -207,7 +207,8 @@ export const Sheet = styled.dialog`
   h2 { font-size: 19px; margin: 0 0 16px; }
   p { font-size: 13px; line-height: 1.55; color: #b1c1d1; }
   label { display: grid; gap: 6px; margin-top: 12px; }
-  input, select { min-width: 0; width: 100%; }
+  input, select, textarea { min-width: 0; width: 100%; }
+  textarea { resize: vertical; }
   footer, .options { display: flex; flex-wrap: wrap; gap: 6px; }
   footer { margin-top: 20px; justify-content: flex-end; }
   table { width: 100%; text-align: left; border-collapse: collapse; }
