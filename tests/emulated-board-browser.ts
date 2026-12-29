@@ -77,6 +77,9 @@ try {
   // The Module has one fixed layout and no screen (Ethan, 8 Nov).
   assert.equal(await text('Layouts').count(), 0);
   assert.equal(await text('Display').count(), 0);
+  assert.equal(await text('Keymap').locator('..').getByText('Lighting', {exact: true}).count(), 0);
+  assert.equal(await text('Basic').locator('..').getByText('Lighting', {exact: true}).count(), 1);
+  check('Configure omits the legacy Lighting tab and keeps the Keymap lighting shortcuts');
   const caseImage = await page.evaluate(() => [...document.querySelectorAll('div')]
     .map((element) => getComputedStyle(element))
     .find((style) => style.mixBlendMode === 'screen' && style.backgroundImage !== 'none')?.backgroundImage);
