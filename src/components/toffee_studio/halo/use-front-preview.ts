@@ -18,31 +18,40 @@ const ledAt = new Map(map.front.flatMap(({matrix}, led) =>
 
 type KeyShape = {led: number; face: Path2D; tile: Path2D};
 
-function paint(ctx: CanvasRenderingContext2D, shapes: KeyShape[], colours: string[], large: boolean) {
+function paintBoard(ctx: CanvasRenderingContext2D, rims: CanvasRenderingContext2D,
+  shapes: KeyShape[], colours: string[]) {
   const {width, height} = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = 2.3;
-  for (const {led, face, tile} of shapes) {
+  rims.clearRect(0, 0, width, height);
+  ctx.lineWidth = 1.6;
+  rims.lineWidth = 6.8;
+  for (const {led, face} of shapes) {
     const colour = colours[led];
-    if (large) {
-      if (colour === '#000000') continue;
-      ctx.strokeStyle = ctx.fillStyle = colour;
-      ctx.globalAlpha = 0.095;
-      ctx.fill(face);
-      ctx.globalAlpha = 0.91;
-      ctx.stroke(face);
-    } else {
-      ctx.fillStyle = colour === '#000000' ? HALO.track : colour;
-      ctx.fill(tile);
-    }
+    if (colour === '#000000') continue;
+    ctx.strokeStyle = ctx.fillStyle = rims.strokeStyle = colour;
+    ctx.globalAlpha = 0.115;
+    ctx.fill(face);
+    ctx.globalAlpha = 0.28;
+    ctx.stroke(face);
+    rims.stroke(face);
   }
-  if (large) {
-    // Soften the rims in a single pass without blurring the key legends.
-    ctx.globalAlpha = 0.95;
-    ctx.filter = 'blur(4px)';
-    ctx.drawImage(ctx.canvas, 0, 0);
-    ctx.filter = 'none';
-    ctx.globalAlpha = 1;
+
+  // Diffuse only the light in the gaps. Both passes sample the same clean rims.
+  ctx.globalAlpha = 0.49;
+  ctx.filter = 'blur(2.8px)';
+  ctx.drawImage(rims.canvas, 0, 0);
+  ctx.globalAlpha = 0.56;
+  ctx.filter = 'blur(8px)';
+  ctx.drawImage(rims.canvas, 0, 0);
+  ctx.filter = 'none';
+  ctx.globalAlpha = 1;
+}
+
+function paintTile(ctx: CanvasRenderingContext2D, shapes: KeyShape[], colours: string[]) {
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  for (const {led, tile} of shapes) {
+    ctx.fillStyle = colours[led] === '#000000' ? HALO.track : colours[led];
+    ctx.fill(tile);
   }
 }
 
@@ -66,8 +75,13 @@ export function useFrontBoard(state: LightingState | undefined) {
   const board = useContext(FrontCanvas)?.[0];
   const shapes = useKeyShapes();
   const start = useRef(performance.now());
+  const rims = useMemo(() => document.createElement('canvas').getContext('2d')!, []);
   useLayoutEffect(() => {
     if (!board || !state) return;
+    if (rims.canvas.width !== board.width || rims.canvas.height !== board.height) {
+      rims.canvas.width = board.width;
+      rims.canvas.height = board.height;
+    }
     const ctx = board.getContext('2d')!;
     const active = state;
     const moving = active.brightness > 0 && !staticFront(active.effect);
@@ -76,14 +90,14 @@ export function useFrontBoard(state: LightingState | undefined) {
     function draw(now: number) {
       if (now - last >= 1000 / 30 - 1) {
         const ms = Math.floor(now - start.current) + 1080;
-        paint(ctx, shapes, frontFrame(active, ms, sampleHits(ms)), true);
+        paintBoard(ctx, rims, shapes, frontFrame(active, ms, sampleHits(ms)));
         last = now;
       }
       if (moving) request = requestAnimationFrame(draw);
     }
     draw(performance.now());
     return () => cancelAnimationFrame(request);
-  }, [board, shapes, state]);
+  }, [board, rims, shapes, state]);
 }
 
 const outline = rearPositions.map(([x, y]) => [31 + 178 * (x - 10) / 230, 27 + 78 * (y - 8) / 182]);
@@ -138,7 +152,7 @@ export function useEffectThumbnails(tray: RefObject<HTMLDivElement>, zone: Light
       const ms = tileTime.current + 1080;
       for (const {ctx, effect} of views) {
         const config = {...sample, effect};
-        if (zone === 'front') paint(ctx, shapes, frontFrame(config, ms, sampleHits(ms)), false);
+        if (zone === 'front') paintTile(ctx, shapes, frontFrame(config, ms, sampleHits(ms)));
         if (zone === 'rear') {
           const phase = [2850, 1920, 950, 460, 4100, 7500, 6000][effect - 12] ?? 1080;
           paintRear(ctx, shapes, underglowFrame(config, tileTime.current + phase));
