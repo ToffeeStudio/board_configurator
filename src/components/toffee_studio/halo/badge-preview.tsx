@@ -3,14 +3,12 @@ import styled from 'styled-components';
 import {useAppSelector} from 'src/store/hooks';
 import {getToffeeLighting} from 'src/store/toffeeLightingSlice';
 import {badgeMaterial, badgeSize, paintBadge} from 'src/utils/toffee_studio/badge-preview';
-import {tabLift} from './halo-style';
 
 // Same coordinate system as the case WebP, independent of the key canvas.
-const Housing = styled.div<{$lighting: boolean}>`
+const Housing = styled.div`
   pointer-events: none;
   position: absolute;
   z-index: 11;
-  ${props => !props.$lighting && tabLift}
   .socket {
     position: absolute;
     left: 68.73%;
@@ -30,13 +28,19 @@ const Housing = styled.div<{$lighting: boolean}>`
 `;
 
 export function BadgePreview({style, lighting}: {style: React.CSSProperties; lighting: boolean}) {
+  const stone = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const {zones, capabilities} = useAppSelector(getToffeeLighting);
   const edition = capabilities?.edition;
   const state = zones?.badge;
   const start = useRef(performance.now());
+  // Keep the edition's unlit material underneath the illuminated version.
   useLayoutEffect(() => {
-    if (!state) return;
+    paintBadge(stone.current!.getContext('2d')!, edition,
+      {effect: 0, brightness: 0, speed: 0, hue: 0, saturation: 0}, 0);
+  }, [edition]);
+  useLayoutEffect(() => {
+    if (!lighting || !state) return;
     const ctx = canvas.current!.getContext('2d')!;
     let request = 0;
     let last = -Infinity;
@@ -49,11 +53,12 @@ export function BadgePreview({style, lighting}: {style: React.CSSProperties; lig
     };
     draw(performance.now());
     return () => cancelAnimationFrame(request);
-  }, [state, edition]);
-  return <Housing $lighting={lighting} style={style}>
+  }, [state, edition, lighting]);
+  return <Housing style={style}>
     <div className="socket">
-      <canvas ref={canvas} width={badgeSize} height={badgeSize}
+      <canvas ref={stone} width={badgeSize} height={badgeSize}
         aria-label={edition ? badgeMaterial[edition] + ' badge' : 'Badge preview'} />
+      <canvas ref={canvas} width={badgeSize} height={badgeSize} data-board-light="badge" aria-hidden="true" />
     </div>
   </Housing>;
 }

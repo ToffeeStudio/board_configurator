@@ -64,13 +64,14 @@ function draw(ctx: CanvasRenderingContext2D, mask: HTMLCanvasElement, colours: s
   ctx.drawImage(ctx.canvas, 0, 0);
 }
 
-export function UnderglowPreview({scale}: {scale: number}) {
+export function UnderglowPreview({scale, lighting}: {scale: number; lighting: boolean}) {
   const rear = useAppSelector(state => getToffeeLighting(state).zones?.rear);
   const canvas = useRef<HTMLCanvasElement>(null);
   const mask = useRef<HTMLCanvasElement>();
   const start = useRef(performance.now());
 
   useLayoutEffect(() => {
+    if (!lighting) return;
     const ctx = canvas.current!.getContext('2d')!;
     if (!rear || !rear.brightness || rear.effect === REAR_EFFECTS.length) {
       ctx.clearRect(0, 0, width, height);
@@ -93,9 +94,10 @@ export function UnderglowPreview({scale}: {scale: number}) {
     };
     render(performance.now());
     return () => cancelAnimationFrame(request);
-  }, [rear]);
+  }, [rear, lighting]);
 
   return <canvas ref={canvas} width={width} height={height} aria-label="Underglow preview"
+    data-board-light="rear" aria-hidden={!lighting}
     style={{position: 'absolute', pointerEvents: 'none', mixBlendMode: 'screen', zIndex: 1,
       maskImage: 'linear-gradient(transparent 9%, black 20%, black 88%, transparent)',
       top: '50%', left: '50%', width: width * scale, height: height * scale, transform: 'translate(-50%, -50%)'}} />;

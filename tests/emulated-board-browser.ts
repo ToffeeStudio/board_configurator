@@ -85,6 +85,24 @@ try {
     .some((entry) => /\/case[\w-]*\.webp/.test(entry.name) && entry.initiatorType === 'img')));
   check('No Layouts tab or Display page; the case overlay is the WebP, which the connect screen preloaded');
 
+  // The same three canvases must crossfade with the case glow in both directions.
+  const lights = await page.locator('[data-board-light]').elementHandles();
+  assert.equal(lights.length, 3);
+  const caseBounds = await page.locator('[data-edition="blue"]').boundingBox();
+  for (const target of [1, 0]) {
+    await nav(target ? 'Lighting' : 'Configure').click();
+    await page.waitForFunction((layers: HTMLCanvasElement[]) => {
+      const ambient = Number(getComputedStyle(document.querySelector('[data-case-bloom]')!).opacity);
+      return ambient > 0 && ambient < 1 && layers.every(layer =>
+        layer.isConnected && Math.abs(Number(getComputedStyle(layer).opacity) + ambient - 1) < 0.01);
+    }, lights);
+    await page.waitForFunction(({layers, target}: {layers: HTMLCanvasElement[]; target: number}) =>
+      layers.every(layer => layer.isConnected && Number(getComputedStyle(layer).opacity) === target),
+      {layers: lights, target});
+    assert.deepEqual(await page.locator('[data-edition="blue"]').boundingBox(), caseBounds);
+  }
+  check('Front, underglow and badge fade in and out together without moving the board');
+
   await nav('Lighting').click();
   await page.waitForURL(url => url.pathname === '/toffee-lighting' && url.searchParams.get('debug') === '1');
   assert.equal(await nav('Key Tester').isVisible(), true);

@@ -77,6 +77,20 @@ const BoardTools = styled.div`
   @media (max-width: 540px) { flex-basis: 122px; }
 `;
 
+// Keep the board fixed and fade only the light. CSS reverses from the current
+// opacity if the user switches pages again before the transition finishes.
+const BoardStage = styled.div`
+  [data-board-light], [data-case-bloom] {
+    transition: opacity 460ms cubic-bezier(.32, 0, .22, 1);
+  }
+  [data-board-light] { opacity: 0; }
+  [data-case-bloom] { opacity: 1; }
+  &[data-lit="true"] {
+    [data-board-light] { opacity: 1; }
+    [data-case-bloom] { opacity: 0; }
+  }
+`;
+
 const KeyboardBG = styled.div<{
   onClick: () => void;
   $color: string;
@@ -97,7 +111,9 @@ const caseTint = {
   black: 'grayscale(.94) brightness(.53) contrast(1.15)',
   neutral: 'grayscale(1)',
 };
-const CaseOverlay = styled.div<{$lighting: boolean; $edition: keyof typeof caseTint}>`
+// Trace the case once. The inverse clip isolates the ambient light baked into the WebP.
+const outline = '27.8% 44%, 28.05% 43.16%, 71.52% 43.16%, 71.79% 44%, 71.75% 70.58%, 71.62% 70.78%, 28% 70.78%, 27.86% 70.58%, 27.8% 44%';
+const CaseOverlay = styled.div<{$edition: keyof typeof caseTint}>`
   position: absolute;
   z-index: 10;
   mix-blend-mode: screen;
@@ -108,12 +124,10 @@ const CaseOverlay = styled.div<{$lighting: boolean; $edition: keyof typeof caseT
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  
-  /* Keep the fixed blue bloom in Configure. Lighting paints the selected rear colour here. */
-  ${props => props.$lighting && `
-    clip-path: polygon(27.8% 44%, 28.05% 43.16%, 71.52% 43.16%, 71.79% 44%,
-      71.75% 70.58%, 71.62% 70.78%, 28% 70.78%, 27.86% 70.58%);
-  `}
+  clip-path: polygon(${outline});
+  &[data-case-bloom] {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${outline});
+  }
 `;
 
 const PaneAnimationWrapper = styled.div<{$board: boolean}>`
@@ -160,6 +174,7 @@ export const CanvasRouter = () => {
   const body = useRef(document.body);
   const containerRef = useRef<HTMLDivElement>(null);
   const lighting = path === LIGHTING_PATH;
+  const hasLighting = useAppSelector(state => !!getToffeeLighting(state).zones);
   const edition = useAppSelector(state => getToffeeLighting(state).capabilities?.edition);
   const loadProgress = useAppSelector(getLoadProgress);
   const dispatch = useAppDispatch();
@@ -269,7 +284,8 @@ export const CanvasRouter = () => {
           {!lighting && <Toolbar><LayerControl /><div id="trigger-controls" /></Toolbar>}
         </BoardTools>
       )}
-      <div
+      <BoardStage
+        data-lit={lighting && hasLighting}
         style={{
           height: isBoardPage(path) ? 'auto' : 430,
           flex: isBoardPage(path) ? '1 1 0' : undefined,
@@ -304,16 +320,11 @@ export const CanvasRouter = () => {
               $color={accentColor}
               $visible={!hideTerrainBG}
             />
-            
-            {/* 
-              Applied animation directly to component and removed wrapper.
-              Fixed positioning to not rely on transform: translate.
-              This restores mix-blend-mode behavior while keeping animation.
-            */}
-            {lighting && layoutStats && !hideTerrainBG && (
-              <UnderglowPreview scale={layoutStats.ratio / 0.95} />
+            {isBoardPage(path) && layoutStats && !hideTerrainBG && (
+              <UnderglowPreview scale={layoutStats.ratio / 0.95} lighting={lighting} />
             )}
-            <CaseOverlay $lighting={lighting} $edition={edition ?? 'neutral'} data-edition={edition ?? 'neutral'} style={overlayStyle} />
+            <CaseOverlay $edition={edition ?? 'neutral'} data-edition={edition ?? 'neutral'} style={overlayStyle} />
+            <CaseOverlay $edition={edition ?? 'neutral'} data-case-bloom aria-hidden="true" style={overlayStyle} />
             {isBoardPage(path) && <BadgePreview style={overlayStyle} lighting={lighting} />}
             
             <KeyboardGroup
@@ -323,7 +334,7 @@ export const CanvasRouter = () => {
             />
           </>
         )}
-      </div>
+      </BoardStage>
     </>
   );
 };

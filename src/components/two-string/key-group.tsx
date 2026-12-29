@@ -6,7 +6,7 @@ import {getSelectedKey} from 'src/store/keymapSlice';
 import {getExpressions, getMacroNames, getModuleEditorEnabled} from 'src/store/macrosSlice';
 import {getToffeeLighting} from 'src/store/toffeeLightingSlice';
 import {getSelectedTheme} from 'src/store/settingsSlice';
-import {KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
+import {DisplayMode, KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
 import {getRGB, themeColour} from 'src/utils/color-math';
 import {
   calculateKeyboardFrameDimensions,
@@ -137,9 +137,12 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
       }
     >
       {elems}
-      {preview && (
+      {/* Lighting releases the ref on exit. Keep its last frame for the fade back to Configure. */}
+      {props.mode === DisplayMode.Configure && (
         <canvas
-          ref={frontCanvas[1]}
+          ref={frontCanvas?.[1]}
+          data-board-light="front"
+          aria-hidden={!preview}
           aria-label="Front lighting preview"
           width={width * CSSVarObject.keyXPos}
           height={height * CSSVarObject.keyYPos}

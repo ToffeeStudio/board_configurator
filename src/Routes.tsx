@@ -48,10 +48,6 @@ const MainContent = styled.div`
   box-sizing: border-box;
   padding: 24px 24px 24px 20px;
   position: relative;
-  @keyframes lightIn { from { opacity: 0; } to { opacity: 1; } }
-  canvas[aria-label="Front lighting preview"], canvas[aria-label="Underglow preview"] {
-    animation: lightIn 310ms ease-out;
-  }
   /* clip, not hidden: the case overlay is wider than this area, and focus must not scroll to it. */
   overflow: clip;
   @media (max-width: 680px) {
