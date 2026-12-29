@@ -33,7 +33,6 @@ import {ConfigureKeyboard} from '../n-links/keyboard/configure';
 import {Design} from '../n-links/keyboard/design';
 import {Test} from '../n-links/keyboard/test';
 import {LayerControl} from '../panes/configure-panes/layer-control';
-import {Badge} from '../panes/configure-panes/badge';
 import KeyboardCaseImg from '../../assets/images/case.webp';
 
 // Called from the connect screen: fetch and decode the case image and load the legend fonts while
@@ -51,6 +50,32 @@ export function preloadBoard() {
 // The board (canvas keycaps and case overlay) shows on Configure and, read-only, on Lighting.
 const LIGHTING_PATH = '/toffee-lighting';
 const isBoardPage = (path: string) => path === '/' || path === LIGHTING_PATH;
+
+const Toolbar = styled.div`
+  position: relative;
+  z-index: 15;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 0 8px;
+  #trigger-controls { flex: 1; min-width: 0; }
+  @media (max-width: 1020px) {
+    padding: 0;
+    gap: 6px;
+    flex-direction: column;
+    justify-content: center;
+    #trigger-controls { flex: none; width: 100%; }
+    #trigger-controls:empty { display: none; }
+  }
+`;
+
+const BoardTools = styled.div`
+  flex: 0 0 72px;
+  @media (max-width: 1020px) { flex-basis: 102px; }
+  @media (max-width: 540px) { flex-basis: 122px; }
+`;
 
 const KeyboardBG = styled.div<{
   onClick: () => void;
@@ -89,17 +114,16 @@ const CaseOverlay = styled.div<{$lighting: boolean; $edition: keyof typeof caseT
     clip-path: polygon(27.8% 44%, 28.05% 43.16%, 71.52% 43.16%, 71.79% 44%,
       71.75% 70.58%, 71.62% 70.78%, 28% 70.78%, 27.86% 70.58%);
   `}
-  ${props => !props.$lighting && tabLift}
 `;
 
-const PaneAnimationWrapper = styled.div<{$lighting: boolean}>`
+const PaneAnimationWrapper = styled.div<{$board: boolean}>`
   height: 100%;
   width: 100%;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  ${props => !props.$lighting && tabLift}
+  ${props => !props.$board && tabLift}
 `;
 
 // Helper to calculate scaling factors
@@ -240,15 +264,20 @@ export const CanvasRouter = () => {
 
   return (
     <>
+      {isBoardPage(path) && !hideCanvasScene && (
+        <BoardTools>
+          {!lighting && <Toolbar><LayerControl /><div id="trigger-controls" /></Toolbar>}
+        </BoardTools>
+      )}
       <div
         style={{
-          height: lighting ? 'auto' : 430,
-          flex: lighting ? '1 1 0' : undefined,
-          minHeight: lighting ? 145 : undefined,
+          height: isBoardPage(path) ? 'auto' : 430,
+          flex: isBoardPage(path) ? '1 1 0' : undefined,
+          minHeight: isBoardPage(path) ? 145 : undefined,
           // Space for light beyond the case. The case and keys measure this same box.
-          margin: lighting ? 'clamp(16px, 5vh, 48px) 0 20px' : undefined,
+          margin: isBoardPage(path) ? '0 0 10px' : undefined,
           width: '100%',
-          top: path === '/test' || lighting ? 0 : 50,
+          top: path === '/test' || isBoardPage(path) ? 0 : 50,
           transform: hideCanvasScene
             ? !hideTerrainBG
               ? 'translateY(-500px)'
@@ -270,18 +299,6 @@ export const CanvasRouter = () => {
       >
         {hideCanvasScene ? null : (
           <>
-            {/* 
-              Tethered Controls (Layer + Badge) 
-              Wrapped in a div to stop click propagation to the container background (which clears selection)
-            */}
-            {path === '/' && <div
-              style={{pointerEvents: 'all', position: 'absolute', top: 0, left: 0, width: '100%', height: 0, zIndex: 30}}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <LayerControl />
-              <Badge />
-            </div>}
-
             <KeyboardBG
               onClick={terrainOnClick}
               $color={accentColor}
@@ -296,7 +313,7 @@ export const CanvasRouter = () => {
             {lighting && layoutStats && !hideTerrainBG && (
               <UnderglowPreview scale={layoutStats.ratio / 0.95} />
             )}
-            <CaseOverlay $lighting={lighting} $edition={edition ?? 'neutral'} data-edition={edition ?? 'neutral'} style={overlayStyle} key={path} />
+            <CaseOverlay $lighting={lighting} $edition={edition ?? 'neutral'} data-edition={edition ?? 'neutral'} style={overlayStyle} />
             {isBoardPage(path) && <BadgePreview style={overlayStyle} lighting={lighting} />}
             
             <KeyboardGroup
@@ -360,7 +377,7 @@ const KeyboardGroup = React.memo((props: any) => {
   return (
     <KeyboardGroupContainer>
       {ComponentToRender && (
-        <PaneAnimationWrapper $lighting={path === LIGHTING_PATH} key={path}>
+        <PaneAnimationWrapper $board={isBoardPage(path)}>
           {ComponentToRender}
         </PaneAnimationWrapper>
       )}

@@ -18,49 +18,34 @@ import {selectConnectedDeviceByPath} from 'src/store/devicesThunks';
 import {isElectron} from 'src/utils/running-context';
 
 const Container = styled.div`
-  position: absolute;
-  right: 15px;
-  top: 0px;
-  font-size: 18px;
-  pointer-events: none;
-  font-weight: 400;
+  position: relative;
+  font-size: 13px;
+  flex: 1;
 `;
-
-const KeyboardTitle = styled.label`
-  pointer-events: all;
-  display: inline-block;
-  background: var(--color_accent);
-  border-bottom-left-radius: 6px;
-  border-bottom-right-radius: 6px;
-  font-size: 18px;
-  text-transform: uppercase;
-  color: var(--color_inside-accent);
-  padding: 1px 10px;
-  margin-right: 10px;
-  border: solid 1px var(--bg_control);
-  border-top: none;
+const KeyboardTitle = styled.button`
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px;
+  width: 100%;
+  font: inherit;
+  color: #bddffc;
   cursor: pointer;
-  transition: all 0.1s ease-out;
-  &:hover {
-    filter: brightness(0.7);
-  }
+  background: transparent;
+  &:focus-visible { outline: 1px solid currentColor; }
 `;
-const KeyboardList = styled.ul<{$show: boolean}>`
-  padding: 0;
-  border: 1px solid var(--bg_control);
-  width: 160px;
-  border-radius: 6px;
-  background-color: var(--bg_menu);
-  margin: 0;
-  margin-top: 5px;
-  right: 10px;
+const KeyboardList = styled.div<{$show: boolean}>`
+  display: ${p => p.$show ? 'grid' : 'none'};
+  border: 1px solid #324860;
+  background: #101722;
+  padding: 6px;
+  border-radius: 12px;
   position: absolute;
-  pointer-events: ${(props) => (props.$show ? 'all' : 'none')};
-  transition: all 0.2s ease-out;
+  bottom: 100%;
   z-index: 11;
-  opacity: ${(props) => (props.$show ? 1 : 0)};
-  overflow: hidden;
-  transform: ${(props) => (props.$show ? 0 : `translateY(-5px)`)};
+  width: 100%;
+  @media (max-width: 680px) { position: fixed; inset: 66px 12px auto auto; width: 200px; }
 `;
 const KeyboardButton = styled.button<{$selected?: boolean}>`
   display: block;
@@ -81,7 +66,7 @@ const KeyboardButton = styled.button<{$selected?: boolean}>`
   cursor: pointer;
   text-align: left;
   font-size: 14px;
-  text-transform: uppercase;
+  border-radius: 7px;
   padding: 5px 10px;
   &:hover {
     border: none;
@@ -176,8 +161,8 @@ export const Badge = () => {
   return (
     <>
       <Container>
-        <KeyboardTitle onClick={() => setShowList(!showList)}>
-          {selectedDefinition.name}
+        <KeyboardTitle aria-expanded={showList} onClick={() => setShowList(!showList)}>
+          {selectedDefinition.name} connected
           <FontAwesomeIcon
             icon={faAngleDown}
             style={{

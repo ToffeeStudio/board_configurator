@@ -4,7 +4,7 @@ import {FC} from 'react';
 import styled from 'styled-components';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {faLightbulb} from '@fortawesome/free-solid-svg-icons';
-import {Pane} from './pane';
+import {Pane, boardTray} from './pane';
 import {HaloLightingControls} from '../toffee_studio/halo/halo-lighting';
 
 // This is the title that will appear in the tooltip for the tab icon.
@@ -17,20 +17,11 @@ export const Icon: FC = () => <FontAwesomeIcon icon={faLightbulb} />;
 // The tray grows within this space. On short screens only the controls scroll.
 const LightingPane = styled(Pane)`
   background: transparent;
-  --tile-row: clamp(54px, calc(50vh - 330px), 74px);
-  flex: 0 1 326px;
-  min-height: 0;
-  height: auto;
+  ${boardTray}
   padding-bottom: 4px;
   overflow: auto;
   z-index: 3;
   > section { flex-shrink: 0; margin-top: auto; }
-  @media (min-width: 1278px) {
-    flex-basis: calc(160px + 2 * var(--tile-row));
-  }
-  @media (max-width: 839px) {
-    flex-basis: 440px;
-  }
 `;
 
 export const ToffeeLighting: FC = () => (

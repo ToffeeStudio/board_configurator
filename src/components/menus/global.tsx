@@ -10,6 +10,7 @@ import {getSelectedDefinition} from 'src/store/definitionsSlice';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {ErrorLink, ErrorsPaneConfig} from '../panes/errors';
 import {DEBUG_ENABLED, FIRMWARE_PATH, MEASUREMENT_PATH} from '../../config/debug';
+import {Badge} from '../panes/configure-panes/badge';
 import {EmulatedBoardStatus, useEmulatedBoardConnected} from '../toffee_studio/emulated-board';
 import {focusRing, glass, glowEdge, HALO, menuLift} from '../toffee_studio/halo/halo-style';
 
@@ -35,7 +36,7 @@ const Sidebar = styled.aside`
 
   /* Free the full width for the lighting controls in a narrow window. */
   @media (max-width: 680px) {
-    &:has(+ div nav[aria-label="Lighting zones"]) {
+    &:has(+ div nav[aria-label="Lighting zones"]), &:has(+ div #trigger-controls) {
       position: absolute;
       inset: 8px 8px auto;
       width: auto;
@@ -164,7 +165,7 @@ function BoardStatus() {
   return (
     <Status>
       <StatusDot $on={!!definition} />
-      {definition ? `${definition.name} connected` : 'No board connected'}
+      {definition ? <Badge /> : 'No board connected'}
     </Status>
   );
 }

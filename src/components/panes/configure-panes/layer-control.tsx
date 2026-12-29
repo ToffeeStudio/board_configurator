@@ -1,72 +1,49 @@
-import {useMemo} from 'react';
-import {useDispatch} from 'react-redux';
-import {useAppSelector} from 'src/store/hooks';
-import {
-  getNumberOfLayers,
-  getSelectedLayerIndex,
-  setLayer,
-} from 'src/store/keymapSlice';
+import {useAppDispatch, useAppSelector} from 'src/store/hooks';
+import {getNumberOfLayers, getSelectedLayerIndex, setLayer} from 'src/store/keymapSlice';
 import styled from 'styled-components';
+import {focusRing, HALO} from '../../toffee_studio/halo/halo-style';
 
-const Container = styled.div`
-  position: absolute;
-  left: 15px;
-  font-weight: 400;
-  top: 10px;
-`;
-const Label = styled.label`
-  font-size: 20px;
-  text-transform: uppercase;
-  color: var(--color_label-highlighted);
-  margin-right: 6px;
-`;
-const LayerButton = styled.button<{$selected?: boolean}>`
-  outline: none;
-  font-variant-numeric: tabular-nums;
-  border: none;
-  background: ${(props) =>
-    props.$selected ? 'var(--color_accent)' : 'transparent'};
-  color: ${(props) =>
-    props.$selected
-      ? 'var(--color_inside-accent)'
-      : 'var(--color_label-highlighted)'};
-  cursor: pointer;
-  font-size: 20px;
-  font-weight: 400;
-  &:hover {
-    border: none;
-    background: ${(props) => (props.$selected ? 'auto' : 'var(--bg_menu)')};
-    color: ${(props) =>
-      props.$selected ? 'auto' : 'var(--color_label-highlighted)'};
+const Layers = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: #0c111bee;
+  border: 1px solid ${HALO.tone}35;
+  border-radius: 12px;
+  color: ${HALO.muted};
+  font-size: 12px;
+  font-weight: 600;
+  span { padding: 0 8px; }
+  button {
+    ${focusRing}
+    border: 0;
+    border-radius: 8px;
+    color: ${HALO.text};
+    background: transparent;
+    width: 32px;
+    height: 28px;
+    font: inherit;
+    cursor: pointer;
+    transition: color .15s, background .15s;
+    &:hover { background: ${HALO.tone}26; }
+    &[aria-pressed=true] { color: #102135; background: ${HALO.accent}; }
   }
 `;
 
 export const LayerControl = () => {
-  const dispatch = useDispatch();
-  const numberOfLayers = useAppSelector(getNumberOfLayers);
-  const selectedLayerIndex = useAppSelector(getSelectedLayerIndex);
-
-  const Layers = useMemo(
-    () =>
-      new Array(numberOfLayers)
-        .fill(0)
-        .map((_, idx) => idx)
-        .map((layerLabel) => (
-          <LayerButton
-            key={layerLabel}
-            $selected={layerLabel === selectedLayerIndex}
-            onClick={() => dispatch(setLayer(layerLabel))}
-          >
-            {layerLabel}
-          </LayerButton>
-        )),
-    [numberOfLayers, selectedLayerIndex],
-  );
-
+  const dispatch = useAppDispatch();
+  const count = useAppSelector(getNumberOfLayers);
+  const active = useAppSelector(getSelectedLayerIndex);
   return (
-    <Container>
-      <Label>Layer</Label>
-      {Layers}
-    </Container>
+    <Layers role="group" aria-label="Keyboard layers">
+      <span>Layer</span>
+      {Array.from({length: count}, (_, layer) => (
+        <button type="button" key={layer} aria-label={'Layer ' + layer}
+          aria-pressed={layer === active} onClick={() => dispatch(setLayer(layer))}>
+          {layer}
+        </button>
+      ))}
+    </Layers>
   );
 };

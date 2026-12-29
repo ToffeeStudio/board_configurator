@@ -19,6 +19,7 @@ const Header = styled.header`
   gap: 24px;
   padding: 0 8px;
   flex-shrink: 0;
+  min-height: 58px;
   color: ${HALO.text};
   > div {
     min-width: 0;
@@ -33,6 +34,7 @@ const Header = styled.header`
       > div { position: absolute; clip-path: inset(50%); }
     }
   }
+  @media (max-width: 680px) { h1 { font-size: 22px !important; } p { display: none; } }
   h1 {
     margin: 0;
     font-size: 30px;
@@ -60,6 +62,7 @@ export function HaloHeader() {
         <h1>{pane.title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>
+      {location === '/' && <div id="configure-actions" />}
       {location === LIGHTING_PATH && <LightingZoneTabs />}
     </Header>
   );
