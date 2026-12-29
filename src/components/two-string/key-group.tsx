@@ -3,7 +3,7 @@ import {FrontCanvas} from '../toffee_studio/halo/front-canvas';
 import {getBasicKeyToByte} from 'src/store/definitionsSlice';
 import {useAppDispatch, useAppSelector} from 'src/store/hooks';
 import {getSelectedKey} from 'src/store/keymapSlice';
-import {getExpressions} from 'src/store/macrosSlice';
+import {getExpressions, getMacroNames, getModuleEditorEnabled} from 'src/store/macrosSlice';
 import {getToffeeLighting} from 'src/store/toffeeLightingSlice';
 import {getSelectedTheme} from 'src/store/settingsSlice';
 import {KeyGroupProps, KeysKeys} from 'src/types/keyboard-rendering';
@@ -24,6 +24,10 @@ import {
 } from '../n-links/key-group';
 import {CaseInsideBorder} from './case';
 import {Keycap} from './unit-key/keycap';
+
+const macroHighlight = {
+  top: 'linear-gradient(#397ab2,#10365b)', skirt: '#b5e2ff', legend: '#fff',
+};
 
 const KeyGroupContainer = styled.div<{height: number; width: number}>`
   position: absolute;
@@ -60,7 +64,9 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
     ? getRGBArray(props.keyColors)
     : selectedTheme;
   const {basicKeyToByte, byteToKey} = useAppSelector(getBasicKeyToByte);
-  const macros = useAppSelector((state) => state.macros);
+  const trigger = useAppSelector(state => state.macros.preview);
+  const names = useAppSelector(getMacroNames);
+  const moduleEditor = useAppSelector(getModuleEditorEnabled);
   const {keys, selectedKey: externalSelectedKey} = props;
   // Lighting accepts visual hover only. Selection stays on Configure.
   const preview = frontCanvas && !props.keyColors;
@@ -75,9 +81,21 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
   ]);
   const labels = useMemo(() => {
     return getLabels(props, macroExpressions, basicKeyToByte, byteToKey).map(
-      (label, i) => dolchLabel(label, props.matrixKeycodes[i], basicKeyToByte),
+      (label, i) => {
+        const code = props.matrixKeycodes[i];
+        if (moduleEditor && code >= basicKeyToByte._QK_MACRO && code <= basicKeyToByte._QK_MACRO_MAX) {
+          const name = names[code - basicKeyToByte._QK_MACRO] || 'Empty macro';
+          const short = name.length > 7 ? name.slice(0, 6) + '…' : name;
+          return {label: short, centerLabel: short, size: .86, key: name, macroExpression: name};
+        }
+        if (trigger && code > basicKeyToByte._QK_MOMENTARY && code <= basicKeyToByte._QK_MOMENTARY_MAX) {
+          const fn = 'Fn' + (code - basicKeyToByte._QK_MOMENTARY);
+          return {label: fn, centerLabel: fn, key: fn, size: 1};
+        }
+        return dolchLabel(label, code, basicKeyToByte);
+      },
     );
-  }, [keys, props.matrixKeycodes, macros, props.definition]);
+  }, [keys, props.matrixKeycodes, names, moduleEditor, !!trigger, macroExpressions, props.definition, basicKeyToByte]);
   const {width, height} = calculateKeyboardFrameDimensions(keys);
   const elems = useMemo(() => {
     return props.keys.map((k, i) => {
@@ -89,18 +107,19 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
             i,
             props,
             keysKeys,
-            selectedKeyIndex,
+            trigger ? trigger.keys.includes(i) ? i : null : selectedKeyIndex,
             labels,
             skipFontCheck,
           )}
           // VIA's per-key colour painter keeps its painted colours.
-          look={props.keyColors ? undefined : keycapLook(k, edition)}
+          look={props.keyColors ? undefined : trigger?.keys.includes(i) ? macroHighlight : keycapLook(k, edition)}
         />
       );
     });
   }, [
     keys,
     selectedKeyIndex,
+    trigger,
     edition,
     labels,
     props.pressedKeys,

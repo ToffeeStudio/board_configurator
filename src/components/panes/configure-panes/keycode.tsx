@@ -36,7 +36,7 @@ import {
   updateSelectedKey,
 } from 'src/store/keymapSlice';
 import {
-  getMacroCount,
+  getMacroCount, getMacroNames, getModuleEditorEnabled,
 } from 'src/store/macrosSlice';
 import {
   disableGlobalHotKeys,
@@ -161,6 +161,8 @@ export const KeycodePane: FC = () => {
   const disableFastRemap = useAppSelector(getDisableFastRemap);
   const selectedKeyDefinitions = useAppSelector(getSelectedKeyDefinitions);
   const {basicKeyToByte} = useAppSelector(getBasicKeyToByte);
+  const moduleEditor = useAppSelector(getModuleEditorEnabled);
+  const names = useAppSelector(getMacroNames);
   const macroCount = useAppSelector(getMacroCount);
 
   const KeycodeCategories = useMemo(
@@ -295,7 +297,7 @@ export const KeycodePane: FC = () => {
       <KeycodeWrapper
         key={code}
         disabled={isDisabled}
-        onMouseOver={() => setMouseOverDesc(title ? `${code}: ${title}` : code)}
+        onMouseOver={() => setMouseOverDesc(moduleEditor && code.startsWith('MACRO(') ? name : title ? `${code}: ${title}` : code)}
         onMouseOut={() => setMouseOverDesc(null)}
       >
         <GlowButton
@@ -343,6 +345,12 @@ export const KeycodePane: FC = () => {
     keycodes: IKeycode[],
     selectedCategory: string,
   ) => {
+    if (moduleEditor && selectedCategory === 'macro') {
+      const saved = keycodes.flatMap((keycode, i) => names[i]
+        ? [renderKeycode({...keycode, name: names[i], title: names[i]}, i)] : []);
+      return saved.length ? <KeycodeList>{saved}</KeycodeList> :
+        <p style={{textAlign: 'center', fontSize: 14}}>Create a macro in Macros to assign it here.</p>;
+    }
     const keycodeListItems = keycodes.map((keycode, i) =>
       renderKeycode(keycode, i),
     );

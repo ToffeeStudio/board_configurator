@@ -359,6 +359,8 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
   ) : (
     <>
       <KeycapContainer
+        data-key-index={idx}
+        data-selected={selected || undefined}
         onClick={onClick}
         onPointerDown={onPointerDown}
         onPointerOver={onPointerOver}

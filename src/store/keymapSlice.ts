@@ -97,14 +97,14 @@ const keymapSlice = createSlice({
       state,
       action: PayloadAction<{
         devicePath: string;
+        layerIndex: number;
         keymapIndex: number;
         value: number;
       }>,
     ) => {
-      const {keymapIndex, value, devicePath} = action.payload;
-      const {selectedLayerIndex} = state;
+      const {keymapIndex, value, devicePath, layerIndex} = action.payload;
 
-      state.rawDeviceMap[devicePath][selectedLayerIndex].keymap[keymapIndex] =
+      state.rawDeviceMap[devicePath][layerIndex].keymap[keymapIndex] =
         value;
     },
   },
@@ -196,7 +196,7 @@ export const updateKey =
     const {matrix} = selectedDefinition;
     const keymapIndex = row * matrix.cols + col;
 
-    dispatch(setKey({keymapIndex, value, devicePath: path}));
+    dispatch(setKey({keymapIndex, value, devicePath: path, layerIndex: selectedLayerIndex}));
   };
 
 export const getConfigureKeyboardIsSelectable = (state: RootState) =>

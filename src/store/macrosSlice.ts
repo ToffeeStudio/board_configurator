@@ -1,4 +1,6 @@
 import {createSelector, createSlice, PayloadAction} from '@reduxjs/toolkit';
+import {MODULE_FILTER} from 'src/utils/toffee_studio/module-via';
+import {MacroInfo, readLibrary} from 'src/utils/toffee_studio/named-macros';
 import {KeyboardAPI} from 'src/utils/keyboard-api';
 import {getMacroAPI, isDelaySupported} from 'src/utils/macro-api';
 import {
@@ -16,6 +18,9 @@ import {
 import type {AppThunk, RootState} from './index';
 
 type MacrosState = {
+  library: MacroInfo[];
+  preview: {keys: number[]; dirty: boolean} | null;
+  busy: boolean;
   ast: RawKeycodeSequence[];
   macroBufferSize: number;
   macroCount: number;
@@ -24,6 +29,9 @@ type MacrosState = {
 
 const macrosInitialState: MacrosState = {
   ast: [],
+  library: [],
+  preview: null,
+  busy: false,
   macroBufferSize: 0,
   macroCount: 0,
   isFeatureSupported: true,
@@ -33,31 +41,41 @@ const macrosSlice = createSlice({
   name: 'macros',
   initialState: macrosInitialState,
   reducers: {
+    showMacroPreview(state, action: PayloadAction<MacrosState['preview']>) {
+      state.preview = action.payload;
+    },
+    setLayoutBusy(state, action: PayloadAction<boolean>) {
+      state.busy = action.payload;
+    },
     loadMacrosSuccess: (
       state,
       action: PayloadAction<{
+        library: MacroInfo[];
         ast: RawKeycodeSequence[];
         macroBufferSize: number;
         macroCount: number;
       }>,
     ) => {
+      state.isFeatureSupported = true;
+      state.library = action.payload.library;
       state.ast = action.payload.ast;
       state.macroBufferSize = action.payload.macroBufferSize;
       state.macroCount = action.payload.macroCount;
     },
     saveMacrosSuccess: (
       state,
-      action: PayloadAction<{ast: RawKeycodeSequence[]}>,
+      action: PayloadAction<{ast: RawKeycodeSequence[]; library: MacroInfo[]}>,
     ) => {
       state.ast = action.payload.ast;
+      state.library = action.payload.library;
     },
-    setMacrosNotSupported: (state) => {
-      state.isFeatureSupported = false;
+    setMacrosNotSupported: () => {
+      return {...macrosInitialState, isFeatureSupported: false};
     },
   },
 });
 
-export const {loadMacrosSuccess, saveMacrosSuccess, setMacrosNotSupported} =
+export const {showMacroPreview, setLayoutBusy, loadMacrosSuccess, saveMacrosSuccess, setMacrosNotSupported} =
   macrosSlice.actions;
 
 export default macrosSlice.reducer;
@@ -77,12 +95,16 @@ export const loadMacros =
           const sequences = await macroApi.readRawKeycodeSequences();
           const macroBufferSize = await api.getMacroBufferSize();
           const macroCount = await api.getMacroCount();
+          if (sequences.length !== macroCount) throw new Error('Incomplete macro data');
+          const library = await readLibrary(connectedDevice, sequences);
+          if (getSelectedKeyboardAPI(getState()) !== api) return;
           dispatch(
-            loadMacrosSuccess({ast: sequences, macroBufferSize, macroCount}),
+            loadMacrosSuccess({ast: sequences, macroBufferSize, macroCount, library}),
           );
         }
       } catch (err) {
-        dispatch(setMacrosNotSupported());
+        const active = getSelectedConnectedDevice(getState());
+        if (active && active.path === connectedDevice.path) dispatch(setMacrosNotSupported());
       }
     }
   };
@@ -101,13 +123,18 @@ export const saveMacros =
         return rawSequence;
       });
       await macroApi.writeRawKeycodeSequences(sequences);
-      dispatch(saveMacrosSuccess({ast: sequences}));
+      const library = await readLibrary(connectedDevice, sequences);
+      dispatch(saveMacrosSuccess({ast: sequences, library}));
     }
   };
 
 export const getIsMacroFeatureSupported = (state: RootState) =>
   state.macros.isFeatureSupported;
 
+export const getMacroNames = createSelector(
+  (state: RootState) => state.macros.library,
+  library => library.map(info => info.name),
+);
 export const getAST = (state: RootState) => state.macros.ast;
 export const getMacroBufferSize = (state: RootState) =>
   state.macros.macroBufferSize;
@@ -125,3 +152,12 @@ export const getIsDelaySupported = createSelector(
   getSelectedConnectedDevice,
   (device) => !!device && isDelaySupported(device.protocol),
 );
+
+export const getModuleEditorEnabled = createSelector(getSelectedConnectedDevice,
+  device => !!device && device.vendorId === MODULE_FILTER.vendorId &&
+    device.productId === MODULE_FILTER.productId && device.protocol >= 11,
+);
+
+export function canLeaveLayout({busy, preview}: MacrosState) {
+  return !busy && (!preview?.dirty || window.confirm('Discard unsaved macro changes?'));
+}

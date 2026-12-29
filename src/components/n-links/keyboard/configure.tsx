@@ -1,4 +1,5 @@
 import {VIAKey} from '@the-via/reader';
+import {useLocation} from 'wouter';
 import {useMemo} from 'react';
 import {
   getSelectedDefinition,
@@ -6,7 +7,7 @@ import {
 } from 'src/store/definitionsSlice';
 import {useAppSelector} from 'src/store/hooks';
 import {
-  getSelectedKeymap,
+  getSelectedKeymap, getSelectedKeymaps,
   getSelectedPaletteColor,
 } from 'src/store/keymapSlice';
 import {getShowKeyPainter} from 'src/store/menusSlice';
@@ -24,9 +25,11 @@ export const ConfigureKeyboard = (props: {
   nDimension: NDimension;
 }) => {
   const {selectable, dimensions} = props;
-  const matrixKeycodes = useAppSelector(
-    (state) => getSelectedKeymap(state) || [],
-  );
+  const preview = useAppSelector(state => state.macros.preview);
+  const selected = useAppSelector(getSelectedKeymap);
+  const base = useAppSelector(state => getSelectedKeymaps(state)?.[0]);
+  const [path] = useLocation();
+  const matrixKeycodes = preview || path === '/toffee-lighting' ? base ?? [] : selected ?? [];
   const keys: (VIAKey & {ei?: number})[] = useAppSelector(
     getSelectedKeyDefinitions,
   );

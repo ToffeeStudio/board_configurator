@@ -10,6 +10,7 @@ import {getSelectedDefinition} from 'src/store/definitionsSlice';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {ErrorLink, ErrorsPaneConfig} from '../panes/errors';
 import {DEBUG_ENABLED, FIRMWARE_PATH, MEASUREMENT_PATH} from '../../config/debug';
+import {canLeaveLayout} from 'src/store/macrosSlice';
 import {Badge} from '../panes/configure-panes/badge';
 import {EmulatedBoardStatus, useEmulatedBoardConnected} from '../toffee_studio/emulated-board';
 import {focusRing, glass, glowEdge, HALO, menuLift} from '../toffee_studio/halo/halo-style';
@@ -200,6 +201,7 @@ export const UnconnectedGlobalMenu = () => {
   const dispatch = useAppDispatch();
   const keyboard = useAppSelector(getSelectedKeyboardAPI);
   const perKey = useAppSelector(state => getToffeeLighting(state).tab === 'per-key');
+  const macros = useAppSelector(state => state.macros);
   const editingKey = location === LIGHTING_PATH && perKey;
 
   function pageButton(pane: typeof PANES[number]) {
@@ -207,6 +209,7 @@ export const UnconnectedGlobalMenu = () => {
     return (
       <NavItem key={pane.key} type="button" $on={active} aria-current={active ? 'page' : undefined}
         onClick={() => {
+          if (pane.path !== location && !canLeaveLayout(macros)) return;
           if (pane.path === FIRMWARE_PATH) return window.location.assign(pane.path + '/');
           if (pane.path === LIGHTING_PATH && perKey) dispatch(selectLightingTab('front'));
           navigate(pane.path);
@@ -229,6 +232,7 @@ export const UnconnectedGlobalMenu = () => {
             {PANES.filter(pane => pane.path === MEASUREMENT_PATH).map(pageButton)}
             <NavItem type="button" $on={editingKey} aria-current={editingKey ? 'page' : undefined}
               onClick={() => {
+                if (!canLeaveLayout(macros)) return;
                 dispatch(selectLightingTab('per-key'));
                 if (location !== LIGHTING_PATH) navigate(LIGHTING_PATH);
               }}>

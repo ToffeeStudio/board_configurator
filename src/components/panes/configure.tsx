@@ -29,7 +29,9 @@ import {
 } from 'src/store/keymapSlice';
 import {useDispatch} from 'react-redux';
 import {getV3MenuComponents} from 'src/store/menusSlice';
-import {getIsMacroFeatureSupported} from 'src/store/macrosSlice';
+import {MacroEditor} from './configure-panes/macro-editor';
+import {getSelectedDevicePath} from 'src/store/devicesSlice';
+import {canLeaveLayout, getModuleEditorEnabled, getIsMacroFeatureSupported} from 'src/store/macrosSlice';
 import {useAppDispatch} from 'src/store/hooks';
 import { GlowingMenu } from '../toffee_studio/GlowingMenu/GlowingMenu';
 import {glass, tabLift} from '../toffee_studio/halo/halo-style';
@@ -54,6 +56,10 @@ const ContentPanel = styled.div`
   ${glass}
   flex: 1;
   overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #44566c transparent;
+  &:has([data-macro-editor]) { border-radius: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
   pointer-events: all;
   position: relative;
   border-radius: 20px;
@@ -186,16 +192,19 @@ const ConfigureGrid = () => {
 
   const [selectedRow, setRow] = useState(0);
   const KeyboardRows = getRowsForKeyboard();
+  const moduleEditor = useAppSelector(getModuleEditorEnabled);
+  const devicePath = useAppSelector(getSelectedDevicePath);
+  const macros = useAppSelector(state => state.macros);
   const SelectedPane = KeyboardRows[selectedRow]?.Pane;
   const selectedTitle = KeyboardRows[selectedRow]?.Title;
 
   useEffect(() => {
-    if (selectedTitle !== 'Keymap') {
+    if (selectedTitle !== 'Keymap' && !(moduleEditor && selectedTitle === Macros.Title)) {
       dispatch(setConfigureKeyboardIsSelectable(false));
     } else {
       dispatch(setConfigureKeyboardIsSelectable(true));
     }
-  }, [selectedTitle, dispatch]);
+  }, [selectedTitle, moduleEditor, dispatch]);
 
   // Memoize menu items to prevent array reference changes on re-renders
   const menuItems = useMemo(() => 
@@ -209,14 +218,20 @@ const ConfigureGrid = () => {
           <GlowingMenu 
             items={menuItems} 
             selectedIndex={selectedRow}
-            onChange={(idx) => setRow(idx)} 
+            onChange={idx => {
+              if (idx !== selectedRow && canLeaveLayout(macros)) {
+                dispatch(clearSelectedKey());
+                setRow(idx);
+              }
+            }}
           />
         </HorizontalMenuContainer>
 
         <ContentPanel>
           {SelectedPane && (
             <PaneAnimationWrapper key={selectedRow}>
-              <SelectedPane />
+              {moduleEditor && selectedTitle === Macros.Title
+                ? <MacroEditor key={devicePath} /> : <SelectedPane />}
             </PaneAnimationWrapper>
           )}
         </ContentPanel>

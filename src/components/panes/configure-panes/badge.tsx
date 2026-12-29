@@ -15,6 +15,7 @@ import {
   getSelectedDevicePath,
 } from 'src/store/devicesSlice';
 import {selectConnectedDeviceByPath} from 'src/store/devicesThunks';
+import {canLeaveLayout} from 'src/store/macrosSlice';
 import {isElectron} from 'src/utils/running-context';
 
 const Container = styled.div`
@@ -138,6 +139,7 @@ export const Badge = () => {
   const selectedDefinition = useAppSelector(getSelectedDefinition);
   const connectedDevices = useAppSelector(getConnectedDevices);
   const selectedPath = useAppSelector(getSelectedDevicePath);
+  const macros = useAppSelector(s => s.macros);
   const [showList, setShowList] = useState(false);
 
   const connectedKeyboardDefinitions: ConnectedKeyboardDefinition[] = useMemo(
@@ -178,7 +180,7 @@ export const Badge = () => {
           keyboards={connectedKeyboardDefinitions}
           onClickOut={() => setShowList(false)}
           selectKeyboard={(path) => {
-            dispatch(selectConnectedDeviceByPath(path));
+            if (path !== selectedPath && canLeaveLayout(macros)) dispatch(selectConnectedDeviceByPath(path));
             setShowList(false);
           }}
         />

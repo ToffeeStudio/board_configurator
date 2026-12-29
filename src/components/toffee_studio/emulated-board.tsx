@@ -1,3 +1,5 @@
+import {canLeaveLayout} from 'src/store/macrosSlice';
+import {useAppSelector} from 'src/store/hooks';
 // Debug-only controls for the emulated Module (src/utils/toffee_studio/emulated-board.ts).
 import {useSyncExternalStore} from 'react';
 import styled from 'styled-components';
@@ -67,6 +69,7 @@ const Pill = styled.div`
 export function EmulatedBoardStatus() {
   const dispatch = useAppDispatch();
   const connected = useEmulatedBoardConnected();
+  const macros = useAppSelector(s => s.macros);
   if (!connected) return null;
   return (
     <Pill role="status" aria-label="Emulated board connected">
@@ -74,6 +77,7 @@ export function EmulatedBoardStatus() {
       <button
         type="button"
         onClick={async () => {
+          if (!canLeaveLayout(macros)) return;
           disconnectEmulatedBoard();
           // Like unplugging: back to the connect screen.
           dispatch(updateConnectedDevices({}));
