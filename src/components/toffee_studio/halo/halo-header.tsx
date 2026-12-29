@@ -24,6 +24,19 @@ const Header = styled.header`
   > div {
     min-width: 0;
   }
+  #configure-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    @media(max-width: 680px) {
+      gap: 5px;
+      button { font-size: 11px; padding: 5px 6px; }
+    }
+  }
+  @media(max-width: 480px) {
+    &:has(#configure-actions > div:nth-child(2)) { gap: 4px; padding: 0; }
+    &:has(#configure-actions > div:nth-child(2)) h1 { font-size: 18px !important; }
+  }
   > nav {
     flex-shrink: 0;
   }

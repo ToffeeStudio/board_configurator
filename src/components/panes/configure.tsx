@@ -29,6 +29,9 @@ import {
 } from 'src/store/keymapSlice';
 import {useDispatch} from 'react-redux';
 import {getV3MenuComponents} from 'src/store/menusSlice';
+import {createPortal} from 'react-dom';
+import {ModuleBackup} from './configure-panes/module-backup';
+import {HeaderActions} from './configure-panes/macro-style';
 import {MacroEditor} from './configure-panes/macro-editor';
 import {getSelectedDevicePath} from 'src/store/devicesSlice';
 import {canLeaveLayout, getModuleEditorEnabled, getIsMacroFeatureSupported} from 'src/store/macrosSlice';
@@ -195,6 +198,15 @@ const ConfigureGrid = () => {
   const moduleEditor = useAppSelector(getModuleEditorEnabled);
   const devicePath = useAppSelector(getSelectedDevicePath);
   const macros = useAppSelector(state => state.macros);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  React.useLayoutEffect(() => setActions(document.getElementById('configure-actions')), []);
+  const backup = KeyboardRows.indexOf(SaveLoad);
+  function selectRow(idx: number) {
+    if (idx !== selectedRow && canLeaveLayout(macros)) {
+      dispatch(clearSelectedKey());
+      setRow(idx);
+    }
+  }
   const SelectedPane = KeyboardRows[selectedRow]?.Pane;
   const selectedTitle = KeyboardRows[selectedRow]?.Title;
 
@@ -214,16 +226,17 @@ const ConfigureGrid = () => {
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', pointerEvents: 'none' }}>
+        {moduleEditor && actions && backup >= 0 && createPortal(
+          <HeaderActions>
+            <button onClick={() => selectRow(backup)} aria-pressed={selectedRow === backup}>
+              Backup &amp; Restore
+            </button>
+          </HeaderActions>, actions)}
         <HorizontalMenuContainer>
           <GlowingMenu 
             items={menuItems} 
             selectedIndex={selectedRow}
-            onChange={idx => {
-              if (idx !== selectedRow && canLeaveLayout(macros)) {
-                dispatch(clearSelectedKey());
-                setRow(idx);
-              }
-            }}
+            onChange={selectRow}
           />
         </HorizontalMenuContainer>
 
@@ -231,7 +244,10 @@ const ConfigureGrid = () => {
           {SelectedPane && (
             <PaneAnimationWrapper key={selectedRow}>
               {moduleEditor && selectedTitle === Macros.Title
-                ? <MacroEditor key={devicePath} /> : <SelectedPane />}
+                ? <MacroEditor key={devicePath} />
+                : moduleEditor && selectedRow === backup
+                ? <ModuleBackup key={devicePath} />
+                : <SelectedPane />}
             </PaneAnimationWrapper>
           )}
         </ContentPanel>
