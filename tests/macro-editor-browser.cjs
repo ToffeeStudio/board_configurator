@@ -37,13 +37,29 @@ const [url, dir] = process.argv.slice(2);
     });
     await page.goto(url+'/?debug=1',{waitUntil:'domcontentloaded'});
     await text('Connect emulated board').click();
+    await board.waitFor();
+    const key = index => page.locator('[data-keycap-edition] [data-key-index="'+index+'"]').first();
+    const selectionStyle = () => key(33).locator('[data-soft-lift]').evaluate(cap => {
+      const style = getComputedStyle(cap);
+      return {
+        animation: style.animationName, duration: style.animationDuration,
+        direction: style.animationDirection, iterations: style.animationIterationCount,
+        skirt: style.background, face: getComputedStyle(cap.querySelector('canvas').parentElement).background,
+      };
+    });
+    await key(33).click();
+    const keymapStyle = await selectionStyle();
+    assert.equal(keymapStyle.animation, 'select-glow');
     await restore();
     const baseline = await state();
     assert.equal(await page.getByRole('group',{name:'Keyboard layers'}).getByRole('button').count(),4);
     await page.getByLabel('Macro name',{exact:true}).fill('Copy & Search');
     await click('Layer 1');
-    const key = index => page.locator('[data-keycap-edition] [data-key-index="'+index+'"]').first();
     await key(33).click();
+    await text('Hold Fn1 + press F').waitFor();
+    assert.deepEqual(await selectionStyle(), keymapStyle);
+    assert.equal(await page.locator('[data-key-index][data-selected=true]').count(), 2);
+    console.log('Keymap and Macros selection match', keymapStyle.animation, keymapStyle.duration);
     console.log('Trigger',await page.locator('#trigger-controls').innerText());
     await page.getByText('Capture delays').click();
     await click('Record actions');

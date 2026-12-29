@@ -25,10 +25,6 @@ import {
 import {CaseInsideBorder} from './case';
 import {Keycap} from './unit-key/keycap';
 
-const macroHighlight = {
-  top: 'linear-gradient(#397ab2,#10365b)', skirt: '#b5e2ff', legend: '#fff',
-};
-
 const KeyGroupContainer = styled.div<{height: number; width: number}>`
   position: absolute;
   top: ${(p) => CaseInsideBorder * 1.5}px;
@@ -112,7 +108,7 @@ export const KeyGroup: React.FC<KeyGroupProps<React.MouseEvent>> = (props) => {
             skipFontCheck,
           )}
           // VIA's per-key colour painter keeps its painted colours.
-          look={props.keyColors ? undefined : trigger?.keys.includes(i) ? macroHighlight : keycapLook(k, edition)}
+          look={props.keyColors ? undefined : keycapLook(k, edition)}
         />
       );
     });

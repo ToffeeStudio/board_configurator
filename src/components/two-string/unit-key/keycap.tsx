@@ -311,6 +311,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
     idx,
     mode,
   ]);
+  const animation = disabled ? 'initial' : selected ? '.75s infinite alternate select-glow' : undefined;
   return shouldRotate ? (
     <EncoderKey
       onClick={onClick}
@@ -332,6 +333,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
   ) : props.clipPath ? (
     <ComboKeycap
       {...props}
+      animation={animation}
       onClick={onClick}
       onPointerDown={onPointerDown}
       onPointerOver={onPointerOver}
@@ -383,14 +385,9 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
         }}
       >
         <GlowContainer
-          $selected={selected}
           data-soft-lift={softLift ? (props.look?.lightFace ? 'light' : 'dark') : undefined}
           style={{
-            animation: disabled
-              ? 'initial'
-              : selected
-              ? '.75s infinite alternate select-glow'
-              : '',
+            animation,
             background: look.skirt,
             transform: `perspective(100px) translateZ(${keycapZ}px)`,
             width:
@@ -430,7 +427,7 @@ export const Keycap: React.FC<TwoStringKeycapProps> = React.memo((props) => {
 
 // The cap's skirt. C02's shading, plus a little light from the board in the theme colour
 // (--key-glow, set by KeyGroup): a glow in the gaps, a lit rim and light on the lower skirt.
-const GlowContainer = styled.div<{$selected: boolean}>`
+const GlowContainer = styled.div`
   box-sizing: border-box;
   padding: 3px 6px 9px 6px;
   border-radius: 2px;
@@ -455,8 +452,6 @@ const GlowContainer = styled.div<{$selected: boolean}>`
     0 0 0 0.75px color-mix(in srgb, var(--key-glow) 40%, transparent),
     0 0 6px color-mix(in srgb, var(--key-glow) 25%, transparent),
     0 2px 3px rgb(8 6 16 / 55%);
-  animation: ${(p) =>
-    p.$selected ? '.75s infinite alternate select-glow' : 'initial'};
   &:not([data-soft-lift]):hover {
     transform: perspective(100px) translateZ(-5px);
     animation: 0.5s 1 forwards select-glow;

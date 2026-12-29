@@ -31,7 +31,6 @@ export const ComboKeycap = (props: any) => {
     <>
       <KeycapContainer {...otherProps}>
         <ComboKeyBoundingContainer
-          $selected={props.selected}
           onClick={onClick}
           onPointerDown={onPointerDown}
           onPointerOver={onPointerOver}
@@ -39,11 +38,7 @@ export const ComboKeycap = (props: any) => {
           style={{
             cursor: !disabled ? 'pointer' : 'initial',
             position: 'relative',
-            animation: props.disabled
-              ? 'initial' // This prevents the hover animation from firing when the keycap can't be interacted with
-              : props.selected
-              ? '.75s infinite alternate select-glow'
-              : '',
+            animation: props.animation,
             transform: `translateX(${
               (-Math.abs(r1[0] - r2[0]) * CSSVarObject.keyXPos) / 2
             }px) perspective(100px) translateZ(${props.keycapZ}px)`,
@@ -185,11 +180,9 @@ export const ComboKeycap = (props: any) => {
   );
 };
 
-const ComboKeyBoundingContainer = styled.div<{$selected: boolean}>`
+const ComboKeyBoundingContainer = styled.div`
   box-sizing: border-box;
   transition: transform 0.2s ease-out;
-  animation: ${(p) =>
-    p.$selected ? '.75s infinite alternate select-glow' : 'initial'};
   &:hover {
     transform: perspective(100px) translateZ(-5px);
     animation: 0.5s 1 forwards select-glow;
